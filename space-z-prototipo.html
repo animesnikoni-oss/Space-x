@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070B19" />
+<meta name="description" content="Space Z — cartas, amizade e minijogos em um app mobile-first com isolamento por faixa etária." />
+<title>Space Z</title>
+<style>
+/* =====================================================================
+   SPACE Z — estilos
+   Paleta: espaço profundo + ciano neon + toque de roxo espacial
+   Mobile-first (360px–430px), toque mínimo de 44px
+   ===================================================================== */
+:root{
+  --bg-deep:#070B19;
+  --bg-navy:#0F172A;
+  --card-bg:rgba(23,33,58,.85);
+  --line:rgba(91,192,190,.25);
+  --line-soft:rgba(148,163,184,.16);
+  --cyan:#38BDF8;
+  --teal:#2DD4BF;
+  --purple:#8B5CF6;
+  --yellow:#FFD166;
+  --text:#F8FAFC;
+  --muted:#94A3B8;
+  --r:18px;
+  --touch:44px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg-deep);color:var(--text);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  font-size:15px;line-height:1.45;overflow:hidden;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--cyan)}
+[hidden]{display:none!important}
+
+/* ---------- fundo estelar ---------- */
+#space{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(125% 85% at 50% -10%, #0F172A 0%, #080D1C 55%, #04060F 100%);}
+#space::before{content:"";position:absolute;inset:0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 22%, rgba(248,250,252,.85), transparent),
+    radial-gradient(1.4px 1.4px at 72% 12%, rgba(56,189,248,.85), transparent),
+    radial-gradient(1.2px 1.2px at 42% 62%, rgba(248,250,252,.6), transparent),
+    radial-gradient(1.8px 1.8px at 88% 78%, rgba(45,212,191,.7), transparent),
+    radial-gradient(1px 1px at 8% 82%, rgba(248,250,252,.7), transparent),
+    radial-gradient(1.2px 1.2px at 56% 34%, rgba(139,92,246,.8), transparent),
+    radial-gradient(1px 1px at 30% 92%, rgba(248,250,252,.55), transparent);
+  background-size:260px 260px;background-repeat:repeat;
+  animation:twinkle 9s ease-in-out infinite alternate;
+}
+#space::after{content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(48% 38% at 12% 88%, rgba(45,212,191,.16), transparent 72%),
+    radial-gradient(46% 34% at 88% 74%, rgba(139,92,246,.16), transparent 72%);
+}
+@keyframes twinkle{from{opacity:.4}to{opacity:.85}}
+
+/* ---------- casca do app: 3 zonas fixas em 100dvh ---------- */
+#app{position:relative;z-index:1;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+
+/* ---------- topo ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;
+  background:linear-gradient(180deg, rgba(6,10,22,.96), rgba(6,10,22,.62) 70%, rgba(6,10,22,0));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand-mark{width:32px;height:32px;flex:0 0 32px;filter:drop-shadow(0 0 9px rgba(56,189,248,.55))}
+.brand-name{font-size:19px;font-weight:800;letter-spacing:-.02em;
+  background:linear-gradient(95deg,#F8FAFC 10%,#7DD3FC 55%,#2DD4BF 95%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.tier-badge{
+  font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:7px 10px;border-radius:999px;
+  border:1px solid currentColor;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  transition:background .25s, color .25s;
+}
+.tier-badge.tier-kids{color:#2DD4BF;background:rgba(45,212,191,.1)}
+.tier-badge.tier-teen{color:#38BDF8;background:rgba(56,189,248,.1)}
+.tier-badge.tier-adult{color:#A78BFA;background:rgba(139,92,246,.16)}
+.tier-badge.is-test{color:var(--yellow);background:rgba(255,209,102,.12);border-style:dashed}
+.icon-btn{
+  width:var(--touch);height:var(--touch);min-width:var(--touch);border-radius:14px;
+  border:1px solid var(--line-soft);background:rgba(148,163,184,.07);
+  display:inline-flex;align-items:center;justify-content:center;color:var(--text);position:relative;
+  transition:background .2s, transform .12s;
+}
+.icon-btn:active{transform:scale(.94);background:rgba(148,163,184,.18)}
+.icon-btn svg{width:21px;height:21px}
+.icon-btn.sm{width:38px;height:38px;min-width:38px;border-radius:12px}
+.notif-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;
+  background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+
+/* ---------- área central rolável ---------- */
+#main{position:relative;min-height:0}
+.view{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;padding:6px 14px 20px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.active{display:block;animation:viewIn .3s ease both}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view-title{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.view-sub{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
+.view-sub b{color:#7DD3FC}
+
+/* ---------- hotbar inferior ---------- */
+.hotbar{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:3px;
+  padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);
+  background:rgba(9,14,28,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid rgba(91,192,190,.2);
+}
+.tab{
+  position:relative;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border:0;background:transparent;color:var(--muted);border-radius:14px;
+  font-size:10.5px;font-weight:700;letter-spacing:.01em;transition:color .22s, background .22s;
+}
+.tab svg{width:22px;height:22px}
+.tab::before{content:"";position:absolute;top:5px;width:22px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--cyan),var(--teal));opacity:0;transition:opacity .25s}
+.tab.active{color:#7DD3FC;background:radial-gradient(70% 90% at 50% 110%, rgba(56,189,248,.2), transparent)}
+.tab.active::before{opacity:1;box-shadow:0 0 12px var(--cyan)}
+.tab:active{transform:scale(.96)}
+
+/* ---------- componentes base ---------- */
+.card{
+  background:linear-gradient(158deg, rgba(23,33,58,.9), rgba(13,20,38,.82));
+  border:1px solid var(--line);border-radius:var(--r);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 20px 40px -30px rgba(56,189,248,.9), inset 0 1px 0 rgba(255,255,255,.05);
+  padding:14px;
+}
+.muted{color:var(--muted)}
+.tiny{font-size:11.5px}
+.row{display:flex;gap:8px;align-items:center}
+.stack{display:flex;flex-direction:column;gap:10px}
+.btn{
+  min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(148,163,184,.09);color:var(--text);font-weight:700;font-size:14.5px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;
+  transition:transform .12s ease, box-shadow .25s ease, background .25s ease, opacity .2s;
+}
+.btn:active{transform:scale(.97)}
+.btn svg{width:18px;height:18px;flex:0 0 18px}
+.btn-primary{background:linear-gradient(135deg,#38BDF8,#2DD4BF);color:#04121C;
+  border-color:rgba(125,211,252,.6);box-shadow:0 14px 30px -16px rgba(56,189,248,.95)}
+.btn-secondary{background:rgba(139,92,246,.18);border-color:rgba(139,92,246,.45);color:#DDD6FE}
+.btn-ghost{background:rgba(148,163,184,.06)}
+.btn-danger{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.4);color:#FCA5A5}
+.btn-block{width:100%}
+.btn-sm{min-height:44px;padding:0 14px;font-size:13.5px;border-radius:12px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.04em;
+  padding:5px 9px;border-radius:999px;border:1px solid rgba(56,189,248,.3);
+  background:rgba(56,189,248,.12);color:#7DD3FC}
+.chip.kids{color:#5EEAD4;background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.32)}
+.chip.teen{color:#7DD3FC;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.32)}
+.chip.adult{color:#C4B5FD;background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.38)}
+.tag{font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;
+  background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.3);color:#DDD6FE}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+
+/* ---------- formulários ---------- */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.label{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.input{
+  width:100%;min-height:46px;padding:10px 13px;border-radius:12px;
+  background:rgba(8,13,28,.72);border:1px solid var(--line-soft);color:var(--text);
+  outline:none;transition:border-color .2s, box-shadow .2s;
+}
+.input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.14)}
+textarea.input{min-height:96px;resize:vertical;line-height:1.5}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#CBD5E1;padding:8px 0}
+.check input{width:20px;height:20px;flex:0 0 20px;accent-color:var(--cyan);margin-top:1px}
+
+/* ---------- overlays / sheets ---------- */
+.overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(3,6,14,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);}
+.overlay.center{align-items:center;padding:14px}
+.overlay.anim{animation:fadeIn .2s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;max-width:460px;max-height:86dvh;overflow-y:auto;
+  background:linear-gradient(168deg, rgba(20,30,54,.985), rgba(9,14,28,.99));
+  border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -26px 60px -32px rgba(56,189,248,.75);
+  animation:sheetUp .3s cubic-bezier(.2,.85,.25,1) both;scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.sheet.center{border-radius:20px;border-bottom:1px solid var(--line);max-height:88dvh;padding-bottom:16px}
+@keyframes sheetUp{from{transform:translateY(26px);opacity:.3}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sheet-head h3{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.sheet-body{font-size:13.5px;color:#CBD5E1;line-height:1.55}
+.sheet-body h4{font-size:13px;color:#7DD3FC;margin:12px 0 4px;letter-spacing:.02em}
+.sheet-body p{margin-bottom:8px}
+.sheet-body ul{margin:0 0 8px;padding-left:18px}
+.sheet-body li{margin-bottom:5px}
+.sheet-body code{background:rgba(56,189,248,.12);padding:1px 5px;border-radius:5px;font-size:12px;color:#7DD3FC}
+.sheet-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.sheet-actions .row{gap:8px}
+.sheet-actions .row .btn{flex:1}
+
+/* ---------- toast ---------- */
+.toast-wrap{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:200;
+  display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px}
+.toast{padding:11px 16px;border-radius:999px;font-size:13px;font-weight:600;text-align:center;
+  background:rgba(15,23,42,.97);border:1px solid var(--line);color:var(--text);
+  box-shadow:0 18px 30px -18px rgba(0,0,0,.95);animation:toastIn .26s ease both;max-width:100%}
+.toast.ok{border-color:rgba(45,212,191,.6);color:#99F6E4}
+.toast.warn{border-color:rgba(255,209,102,.55);color:#FDE68A;background:rgba(24,20,10,.96)}
+@keyframes toastIn{from{transform:translateY(12px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- banner de bloqueio (aprovação parental) ---------- */
+.lock-banner{border:1px dashed rgba(255,209,102,.55);background:rgba(255,209,102,.08);border-radius:16px;
+  padding:12px 14px;margin-bottom:12px}
+.lock-banner b{color:#FDE68A;font-size:13.5px}
+.lock-banner p{font-size:12px;color:#E7D9B0;margin:4px 0 10px}
+
+/* ---------- barra de cookies ---------- */
+.cookie-banner{position:fixed;left:10px;right:10px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:150;
+  padding:12px 14px;border-radius:18px;border:1px solid var(--line);
+  background:rgba(11,18,34,.97);box-shadow:0 -18px 40px -26px rgba(56,189,248,.8);
+  animation:sheetUp .35s cubic-bezier(.2,.85,.25,1) both}
+.cookie-banner p{font-size:12px;color:#CBD5E1;margin-bottom:10px}
+.cookie-banner .row{justify-content:flex-end}
+
+/* =====================================================================
+   ABA ESCREVER — pergaminho + lançamento da garrafa
+   ===================================================================== */
+.paper{
+  position:relative;background:
+    repeating-linear-gradient(180deg, rgba(120,90,40,.07) 0 26px, transparent 26px 27px),
+    linear-gradient(165deg,#FFFDF5,#F6EBD4 55%,#EFE0C2);
+  color:#1F2937;border-radius:14px;padding:16px 16px 18px;
+  font-family:Georgia,"Times New Roman",serif;
+  box-shadow:0 22px 40px -26px rgba(0,0,0,.9), inset 0 0 0 1px rgba(120,90,40,.15);
+  transform:rotate(-1.2deg);
+}
+.paper:before{content:"";position:absolute;inset:6px;border:1px dashed rgba(120,90,40,.28);border-radius:9px;pointer-events:none}
+.paper h4{font-size:15px;letter-spacing:.02em;margin-bottom:6px;color:#7C2D12}
+.paper .meta{font-size:11.5px;color:#6B7280;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.paper .meta span{background:rgba(120,90,40,.1);padding:2px 7px;border-radius:999px}
+.paper p{font-size:14px;line-height:1.62;white-space:pre-wrap;word-break:break-word}
+.paper.sign{margin-top:10px;font-size:12.5px;font-style:italic;color:#6B7280;text-align:right}
+.paper-fold{transform-origin:50% 50%}
+
+/* palco da animação de lançamento (tela cheia) */
+#throwStage{position:fixed;inset:0;z-index:170;overflow:hidden;
+  background:radial-gradient(70% 60% at 50% 42%, rgba(20,32,60,.72), rgba(4,7,15,.96) 75%);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ts-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+
+.ts-sheet{position:absolute;width:186px;height:236px;border-radius:12px;
+  background:linear-gradient(160deg,#FFFDF5,#F0E2C6);color:#1F2937;
+  padding:16px 14px;overflow:hidden;font-family:Georgia,serif;
+  box-shadow:0 24px 46px -26px rgba(0,0,0,.95);
+  transform-origin:50% 50%}
+.ts-sheet b{display:block;font-size:12px;color:#7C2D12;margin-bottom:6px}
+.ts-sheet i{display:block;height:7px;border-radius:4px;background:rgba(120,90,40,.18);margin-bottom:8px}
+.ts-sheet i:nth-child(3){width:88%}
+.ts-sheet i:nth-child(4){width:70%}
+.ts-sheet i:nth-child(5){width:80%}
+.ts-sheet i:nth-child(6){width:56%}
+
+/* 1) papel enrola e encolhe ao entrar na garrafa */
+.ts-sheet.step-roll{animation:rollPaper 1.05s cubic-bezier(.5,0,.6,1) forwards}
+@keyframes rollPaper{
+  0%{transform:rotate(-1.5deg) scale(1);opacity:1}
+  30%{transform:rotate(0deg) scale(.94)}
+  65%{transform:translateY(18px) scale(.34,.9) rotate(0deg);opacity:1}
+  100%{transform:translateY(64px) scale(.06,.42);opacity:0}
+}
+
+/* garrafa */
+.ts-bottle{position:absolute;width:150px;opacity:0;transform:translateY(30px) scale(.6)}
+.ts-bottle.show{opacity:1;transform:translateY(0) scale(1);transition:opacity .28s ease, transform .32s cubic-bezier(.2,1.5,.4,1)}
+.ts-roll-in{position:absolute;left:50%;top:52%;width:26px;height:62px;margin-left:-13px;border-radius:8px;
+  background:linear-gradient(160deg,#FFFDF5,#EADFC6);opacity:0;
+  box-shadow:inset 0 0 6px rgba(120,90,40,.35)}
+.ts-roll-in.show{opacity:1;transition:opacity .25s ease}
+.ts-cork{position:absolute;left:50%;width:34px;height:26px;margin-left:-17px;top:calc(50% - 92px);
+  opacity:0;transform:translateY(-70px)}
+.ts-cork.show{opacity:1;transform:translateY(0);transition:transform .42s cubic-bezier(.3,1.6,.5,1), opacity .18s}
+.ts-fizz{position:absolute;inset:0;opacity:0;pointer-events:none;
+  background:radial-gradient(40% 30% at 50% 44%, rgba(56,189,248,.5), transparent 70%)}
+.ts-fizz.show{opacity:1;animation:fizz .6s ease-out forwards}
+@keyframes fizz{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+
+.ts-bottle.launch{animation:launchBottle 1s cubic-bezier(.3,.05,.35,1) forwards}
+@keyframes launchBottle{
+  0%{transform:translate(0,0) rotate(0deg) scale(1)}
+  40%{transform:translate(6px,-120px) rotate(90deg) scale(.92)}
+  75%{transform:translate(30px,-40px) rotate(210deg) scale(.86)}
+  100%{transform:translate(60px,120px) rotate(320deg) scale(.7);opacity:.25}
+}
+
+/* água do palco */
+.ts-water{position:absolute;left:0;right:0;bottom:0;height:30vh;overflow:hidden}
+.ts-water svg{position:absolute;bottom:0;left:0;width:200%;height:100%}
+.ts-water svg.w1{animation:waveMove 7s linear infinite;opacity:.85}
+.ts-water svg.w2{animation:waveMove 4.6s linear infinite reverse;opacity:.5}
+@keyframes waveMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ts-splash{position:absolute;left:50%;bottom:22vh;width:120px;height:120px;margin-left:-60px;border-radius:50%;
+  border:2px solid rgba(125,211,252,.8);opacity:0}
+.ts-splash.show{animation:splashRing .9s ease-out 2}
+@keyframes splashRing{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+.ts-caption{position:absolute;top:9%;left:0;right:0;text-align:center;font-size:13.5px;font-weight:700;
+  color:#7DD3FC;letter-spacing:.03em;padding:0 24px;animation:viewIn .3s ease both}
+
+/* =====================================================================
+   ABA NAVEGAR — mar, ondas e pesca da garrafa
+   ===================================================================== */
+.sea-stage{position:relative;height:210px;border-radius:20px;overflow:hidden;margin-bottom:14px;
+  border:1px solid var(--line);background:radial-gradient(120% 100% at 50% 0%, #0C1B33 0%, #061021 60%, #040A16 100%)}
+.sea-stage .stars{position:absolute;inset:0;background-image:
+  radial-gradient(1.4px 1.4px at 20% 25%, rgba(248,250,252,.8), transparent),
+  radial-gradient(1.2px 1.2px at 65% 18%, rgba(125,211,252,.8), transparent),
+  radial-gradient(1px 1px at 85% 40%, rgba(248,250,252,.55), transparent);
+  background-size:120px 120px}
+.sea-waves{position:absolute;left:0;right:0;bottom:0;height:110px;overflow:hidden}
+.sea-waves svg{position:absolute;bottom:0;left:0;width:200%;height:100%}
+.sea-waves .wA{animation:waveMove 8s linear infinite;opacity:.9}
+.sea-waves .wB{animation:waveMove 5.4s linear infinite reverse;opacity:.6}
+.sea-waves .wC{animation:waveMove 11s linear infinite;opacity:.35}
+.sea-glow{position:absolute;left:50%;bottom:-30px;width:340px;height:150px;transform:translateX(-50%);
+  background:radial-gradient(closest-side, rgba(45,212,191,.34), transparent);filter:blur(6px)}
+.float-bottle{position:absolute;left:50%;bottom:34px;width:78px;margin-left:-39px;transform-origin:50% 90%;
+  animation:floaty 3.4s ease-in-out infinite;cursor:pointer;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-11px) rotate(7deg)}}
+.float-bottle.arriving{animation:bottleArrive 1.1s cubic-bezier(.2,.9,.3,1) both, floaty 3s ease-in-out 1.1s infinite}
+@keyframes bottleArrive{0%{transform:translate(-160px,40px) rotate(60deg) scale(.55);opacity:0}
+ 60%{opacity:1}100%{transform:translate(0,0) rotate(-7deg) scale(1);opacity:1}}
+
+.fish-btn{position:relative;width:100%;min-height:56px;font-size:16px}
+.fish-btn::after{content:"";position:absolute;inset:-4px;border-radius:18px;border:1px solid rgba(56,189,248,.55);
+  animation:pulseRing 2s ease-out infinite;pointer-events:none}
+@keyframes pulseRing{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.12);opacity:0}}
+.sonar{position:absolute;left:50%;bottom:60px;width:16px;height:16px;margin-left:-8px;border-radius:50%;
+  border:2px solid rgba(125,211,252,.85);opacity:0}
+.sonar.on{animation:sonarOut 1.4s ease-out infinite}
+.sonar.on:nth-of-type(2){animation-delay:.45s}
+.sonar.on:nth-of-type(3){animation-delay:.9s}
+@keyframes sonarOut{0%{transform:scale(.4);opacity:.85}100%{transform:scale(11);opacity:0}}
+
+/* leitura da carta pescada */
+.unroll{animation:unrollPaper .65s cubic-bezier(.2,.85,.3,1) both;transform-origin:50% 0%}
+@keyframes unrollPaper{0%{transform:scaleY(.06) rotate(-1.5deg);opacity:.2}
+ 55%{transform:scaleY(1.04) rotate(-1.5deg);opacity:1}100%{transform:scaleY(1) rotate(-1.2deg)}}
+
+/* =====================================================================
+   ABA CHATS
+   ===================================================================== */
+.chat-row{display:flex;gap:11px;align-items:center;padding:11px;border-radius:16px;
+  border:1px solid var(--line-soft);background:linear-gradient(150deg, rgba(23,33,58,.75), rgba(13,20,38,.6));
+  margin-bottom:9px;text-align:left;width:100%;transition:border-color .2s, transform .12s}
+.chat-row:active{transform:scale(.985);border-color:var(--line)}
+.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;font-size:16px;color:#04121C;position:relative;
+  background:linear-gradient(140deg,#38BDF8,#2DD4BF)}
+.avatar.purple{background:linear-gradient(140deg,#A78BFA,#7C3AED)}
+.avatar.yellow{background:linear-gradient(140deg,#FFD166,#F59E0B)}
+.avatar.lg{width:70px;height:70px;flex:0 0 70px;font-size:24px}
+.avatar .online{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;
+  background:#34D399;border:2.5px solid #0B1222;box-shadow:0 0 8px #34D399}
+.chat-meta{min-width:0;flex:1}
+.chat-meta b{display:flex;align-items:center;gap:6px;font-size:14.5px}
+.chat-meta span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-meta time{font-size:11px;color:#64748B;flex:0 0 auto}
+
+/* painel do chat (tela cheia sobre a hotbar) */
+#chatPanel{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;
+  background:radial-gradient(120% 80% at 50% 0%, #0F1B33 0%, #070B19 60%, #04060F 100%);
+  animation:viewIn .26s ease both}
+.chat-head{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
+  border-bottom:1px solid var(--line-soft);background:rgba(8,13,26,.9);backdrop-filter:blur(14px)}
+.chat-head .who{flex:1;min-width:0}
+.chat-head .who b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-head .who span{font-size:11.5px;color:#34D399}
+.chat-head .actions{display:flex;gap:6px}
+.pinned-letter{margin:10px 12px 0;padding:10px 12px;border-radius:14px;border:1px dashed rgba(255,209,102,.4);
+  background:rgba(255,209,102,.07);font-size:12px;color:#FDE68A;line-height:1.5;max-height:92px;overflow:auto;scrollbar-width:none}
+.pinned-letter::-webkit-scrollbar{display:none}
+.pinned-letter b{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#FFD166;margin-bottom:3px}
+.msgs{flex:1;min-height:0;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:9px;scrollbar-width:none}
+.msgs::-webkit-scrollbar{display:none}
+.msg{max-width:80%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;
+  animation:msgIn .22s ease both;word-break:break-word}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+.msg.them{align-self:flex-start;background:rgba(30,41,66,.92);border:1px solid var(--line-soft);border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;color:#04121C;font-weight:600;
+  background:linear-gradient(135deg,#38BDF8,#2DD4BF);border-bottom-right-radius:5px;
+  box-shadow:0 12px 26px -18px rgba(56,189,248,.95)}
+.msg.sys{align-self:center;font-size:11.5px;color:var(--muted);background:rgba(148,163,184,.1);
+  border-radius:999px;padding:5px 12px;max-width:92%;text-align:center}
+.msg time{display:block;font-size:10px;opacity:.6;margin-top:3px;text-align:right}
+.typing{font-size:11.5px;color:var(--muted);padding:0 14px 4px}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:9px 12px calc(env(safe-area-inset-bottom) + 9px);
+  background:rgba(8,13,26,.94);border-top:1px solid var(--line-soft);backdrop-filter:blur(14px)}
+.composer textarea{flex:1;min-height:46px;max-height:110px;padding:12px 14px;border-radius:14px;
+  background:rgba(20,30,52,.9);border:1px solid var(--line-soft);resize:none;outline:none;font-size:14px}
+.composer textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.12)}
+.send-btn{width:46px;height:46px;flex:0 0 46px;border-radius:14px;border:0;display:grid;place-items:center;
+  background:linear-gradient(135deg,#38BDF8,#2DD4BF);color:#04121C;box-shadow:0 12px 26px -16px rgba(56,189,248,.95)}
+.send-btn svg{width:20px;height:20px}
+.send-btn:active{transform:scale(.94)}
+.ended-bar{padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);text-align:center;font-size:12.5px;color:var(--muted);
+  border-top:1px solid var(--line-soft);background:rgba(8,13,26,.94)}
+.blocked-banner{margin:10px 12px 0;padding:11px 13px;border-radius:14px;border:1px solid rgba(248,113,113,.4);
+  background:rgba(248,113,113,.1);color:#FCA5A5;font-size:12.5px}
+
+/* tela de chamada */
+#callPanel{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;padding:24px;text-align:center;
+  background:radial-gradient(90% 70% at 50% 30%, #10203A, #050912 75%)}
+#callPanel .ring{position:absolute;width:180px;height:180px;border-radius:50%;border:1px solid rgba(56,189,248,.4);
+  animation:sonarOut 2.4s ease-out infinite}
+#callPanel .cam-preview{width:min(78vw,300px);aspect-ratio:3/4;border-radius:22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,#12213D,#070C1A);display:grid;place-items:center;overflow:hidden}
+.call-actions{display:flex;gap:14px;margin-top:6px}
+
+/* =====================================================================
+   ABA JOGOS
+   ===================================================================== */
+.feature-banner{display:flex;gap:12px;align-items:center;width:100%;text-align:left;
+  padding:14px;border-radius:20px;margin-bottom:12px;position:relative;overflow:hidden;
+  background:linear-gradient(125deg, rgba(255,209,102,.22), rgba(139,92,246,.22) 70%, rgba(23,33,58,.9));
+  border:1px solid rgba(255,209,102,.45);box-shadow:0 22px 40px -30px rgba(255,209,102,.9)}
+.feature-banner::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(60% 80% at 90% 10%, rgba(255,209,102,.3), transparent 70%)}
+.feature-banner .emoji{font-size:40px;line-height:1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));z-index:1}
+.feature-banner .txt{z-index:1;min-width:0}
+.feature-banner .txt b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;color:#FFE7B0}
+.feature-banner .txt span{font-size:11.5px;color:#CBD5E1}
+.selo{position:absolute;top:10px;right:10px;z-index:2;font-size:9.5px;font-weight:900;letter-spacing:.1em;
+  padding:4px 8px;border-radius:999px;background:linear-gradient(135deg,#FFD166,#F59E0B);color:#3B2203}
+
+.games-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.game-card{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px;border-radius:16px;
+  border:1px solid var(--line-soft);background:linear-gradient(155deg, rgba(23,33,58,.85), rgba(11,18,34,.75));
+  min-height:110px;transition:transform .14s, border-color .22s}
+.game-card:active{transform:scale(.97);border-color:var(--line)}
+.game-card .gi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:19px;
+  background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.24)}
+.game-card b{font-size:13.5px;font-weight:700;line-height:1.25}
+.game-card .gm{font-size:11px;color:var(--muted);margin-top:auto;display:flex;align-items:center;gap:4px}
+.game-card .gm i{width:5px;height:5px;border-radius:50%;background:var(--teal);display:inline-block;font-style:normal}
+.game-card.playable{border-color:rgba(45,212,191,.42);box-shadow:0 16px 30px -26px rgba(45,212,191,.95)}
+.game-card .ok{font-size:9.5px;font-weight:900;letter-spacing:.08em;color:#5EEAD4}
+
+/* ---------- BananaBoom! ---------- */
+.bb-wrap{display:flex;flex-direction:column;gap:10px}
+.bb-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bb-role-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bb-role{min-height:48px;border-radius:13px;border:1px solid var(--line-soft);background:rgba(148,163,184,.07);
+  font-size:11px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  transition:all .2s}
+.bb-role b{font-size:16px;line-height:1}
+.bb-role.active{color:#04121C;background:linear-gradient(135deg,#38BDF8,#2DD4BF);border-color:transparent;
+  box-shadow:0 12px 26px -18px rgba(56,189,248,.95)}
+.bb-timer{font-variant-numeric:tabular-nums;font-size:30px;font-weight:900;letter-spacing:-.02em;color:#FDE68A}
+.bb-timer.warn{color:#FCA5A5;animation:tickPulse .55s ease-in-out infinite alternate}
+@keyframes tickPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+.bb-bar{height:8px;border-radius:999px;background:rgba(148,163,184,.16);overflow:hidden}
+.bb-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2DD4BF,#38BDF8);transition:width .2s linear}
+.bb-bar.warn i{background:linear-gradient(90deg,#FFD166,#F87171)}
+.bb-panel{padding:14px}
+.bb-panel h4{font-size:14px;font-weight:800;margin-bottom:4px}
+.bb-panel p.hint{font-size:12px;color:var(--muted);margin-bottom:10px}
+.bb-manual{border:1px dashed rgba(255,209,102,.55);border-radius:14px;padding:12px;background:rgba(255,209,102,.08);text-align:center}
+.bb-manual small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#FFD166;font-weight:800}
+.bb-manual strong{display:block;font-size:19px;font-weight:900;margin:6px 0 2px;letter-spacing:-.01em}
+.bb-legend{font-size:11px;color:#CBD5E1;line-height:1.7;margin-top:8px}
+.bb-gestures{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.bb-gesture{min-height:74px;border-radius:16px;border:1px solid var(--line);background:rgba(56,189,248,.08);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:28px;transition:all .2s}
+.bb-gesture span{font-size:10px;font-weight:800;letter-spacing:.05em;color:#7DD3FC;text-transform:uppercase}
+.bb-gesture:active{transform:scale(.94);background:rgba(56,189,248,.22)}
+.bb-gesture.sent{border-color:var(--teal);box-shadow:0 0 0 2px rgba(45,212,191,.35)}
+.bb-signal{padding:11px 13px;border-radius:14px;border:1px solid rgba(56,189,248,.34);background:rgba(56,189,248,.1);
+  display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.bb-signal .emoji{font-size:32px}
+.bb-signal b{font-size:13px}
+.bb-signal span{font-size:11.5px;color:var(--muted);display:block}
+.bb-wirelist{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.bb-wire-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:12px;
+  border:1px solid var(--line-soft);background:rgba(11,18,34,.7);font-size:13px;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:-2px}
+.dot.red{background:radial-gradient(circle at 35% 30%, #FCA5A5, #DC2626);box-shadow:0 0 10px rgba(220,38,38,.7)}
+.dot.yellow{background:radial-gradient(circle at 35% 30%, #FEF08A, #EAB308);box-shadow:0 0 10px rgba(234,179,8,.7)}
+.dot.blue{background:radial-gradient(circle at 35% 30%, #93C5FD, #2563EB);box-shadow:0 0 10px rgba(37,99,235,.7)}
+.dot.neutral{background:rgba(148,163,184,.35);border:1px solid rgba(148,163,184,.5)}
+
+/* bomba e fios */
+.bomb{position:relative;padding:16px 14px 18px;border-radius:20px;border:1px solid var(--line);
+  background:radial-gradient(80% 60% at 50% 0%, #1B2743, #0A1020 75%);overflow:hidden}
+.bomb::before{content:"";position:absolute;width:150px;height:150px;left:50%;top:-70px;margin-left:-75px;border-radius:50%;
+  background:radial-gradient(closest-side, rgba(248,113,113,.35), transparent);filter:blur(4px);animation:bombGlow 1.5s ease-in-out infinite alternate}
+@keyframes bombGlow{from{opacity:.35}to{opacity:.85}}
+.bomb-core{position:relative;display:flex;justify-content:center;gap:18px;padding:22px 0 12px}
+.wire{position:relative;width:52px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.wire .cable{width:11px;height:96px;border-radius:8px;cursor:pointer;transition:height .25s, transform .2s;
+  background:rgba(148,163,184,.22);border:1px dashed rgba(148,163,184,.65);position:relative}
+.wire .cable::after{content:"";position:absolute;inset:5px 3px;border-radius:6px;background:rgba(148,163,184,.12)}
+.wire .cable:active{transform:scaleX(.9)}
+.wire.revealed .cable{border-style:solid;border-color:transparent}
+.wire.revealed[data-color="red"] .cable{background:linear-gradient(180deg,#F87171,#B91C1C);box-shadow:0 0 16px rgba(220,38,38,.6)}
+.wire.revealed[data-color="yellow"] .cable{background:linear-gradient(180deg,#FDE047,#CA8A04);box-shadow:0 0 16px rgba(234,179,8,.6)}
+.wire.revealed[data-color="blue"] .cable{background:linear-gradient(180deg,#60A5FA,#1D4ED8);box-shadow:0 0 16px rgba(37,99,235,.6)}
+.wire.cut .cable{height:52px;opacity:.75}
+.wire .tagw{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#CBD5E1}
+.wire .cutline{position:absolute;top:92px;left:0;right:0;height:2px;background:rgba(248,250,252,.55);opacity:0}
+.wire.cut .cutline{opacity:1}
+.bomb-fuse{position:absolute;top:8px;left:50%;width:56px;height:56px;margin-left:-28px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #475569, #1E293B);border:2px solid rgba(148,163,184,.4);display:grid;place-items:center}
+.bomb-fuse i{width:16px;height:16px;border-radius:50%;background:#F87171;box-shadow:0 0 18px #F87171;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.bb-log{display:flex;flex-direction:column;gap:6px;max-height:132px;overflow-y:auto;scrollbar-width:none}
+.bb-log::-webkit-scrollbar{display:none}
+.bb-log p{font-size:12px;padding:7px 10px;border-radius:11px;background:rgba(148,163,184,.1);
+  border-left:2px solid var(--cyan);color:#CBD5E1}
+.bb-log p b{color:#7DD3FC}
+.bb-over{position:fixed;inset:0;z-index:150;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;text-align:center;padding:20px;background:rgba(6,10,20,.9);backdrop-filter:blur(4px);animation:fadeIn .2s ease both}
+.bb-over h3{font-size:26px;font-weight:900;letter-spacing:-.02em}
+.bb-over.boom h3{color:#FCA5A5;text-shadow:0 0 22px rgba(248,113,113,.9)}
+.bb-over.win h3{color:#5EEAD4;text-shadow:0 0 22px rgba(45,212,191,.9)}
+.bb-over p{font-size:12.5px;color:#CBD5E1;max-width:270px}
+.shake{animation:shakeIt .5s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes shakeIt{
+  10%,90%{transform:translate3d(-3px,2px,0) rotate(-1deg)}
+  20%,80%{transform:translate3d(6px,-3px,0) rotate(1.4deg)}
+  30%,50%,70%{transform:translate3d(-9px,3px,0) rotate(-1.6deg)}
+  40%,60%{transform:translate3d(9px,-2px,0) rotate(1.6deg)}
+}
+.bananas{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.bananas span{position:absolute;top:-12%;font-size:26px;animation:bananaFly 1.5s ease-in forwards}
+@keyframes bananaFly{
+  0%{transform:translateY(0) rotate(0deg) scale(.5);opacity:0}
+  15%{opacity:1}
+  100%{transform:translateY(120vh) rotate(720deg) scale(1.25);opacity:0}
+}
+
+/* ---------- Jogo da Velha / PPT ---------- */
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.ttt button{aspect-ratio:1;border-radius:16px;border:1px solid var(--line-soft);background:rgba(11,18,34,.75);
+  font-size:34px;font-weight:900;display:grid;place-items:center;color:#F8FAFC;transition:transform .12s, background .2s}
+.ttt button:active{transform:scale(.96)}
+.ttt button.x{color:#38BDF8;text-shadow:0 0 18px rgba(56,189,248,.8);border-color:rgba(56,189,248,.45)}
+.ttt button.o{color:#FFD166;text-shadow:0 0 18px rgba(255,209,102,.8);border-color:rgba(255,209,102,.45)}
+.ttt button.win{background:rgba(45,212,191,.2);border-color:var(--teal)}
+.ppt-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.ppt-opts button{min-height:78px;border-radius:16px;border:1px solid var(--line-soft);background:rgba(11,18,34,.7);
+  font-size:34px;display:grid;place-items:center}
+.ppt-opts button:active{transform:scale(.95);background:rgba(56,189,248,.16)}
+.scoreline{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:800;font-size:13px;color:var(--muted)}
+.scoreline b{font-size:22px;color:var(--text)}
+
+/* =====================================================================
+   ABA PERFIL
+   ===================================================================== */
+.profile-head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.profile-head b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em}
+.profile-head span{font-size:12.5px;color:var(--muted)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{padding:11px 8px;border-radius:14px;border:1px solid var(--line-soft);background:rgba(11,18,34,.6);text-align:center}
+.stat b{display:block;font-size:19px;font-weight:800;color:#7DD3FC}
+.stat span{font-size:10.5px;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  padding:14px 4px;border:0;border-bottom:1px solid var(--line-soft);background:transparent;text-align:left;font-size:14px}
+.list-item:last-child{border-bottom:0}
+.list-item .li-t{display:flex;align-items:center;gap:10px}
+.list-item svg{width:19px;height:19px;color:#7DD3FC;flex:0 0 19px}
+.list-item .chev{color:#475569}
+.switch{position:relative;width:50px;height:28px;flex:0 0 50px;border-radius:999px;border:1px solid var(--line-soft);
+  background:rgba(148,163,184,.16);transition:background .22s}
+.switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#94A3B8;transition:all .22s}
+.switch.on{background:rgba(45,212,191,.35);border-color:rgba(45,212,191,.6)}
+.switch.on i{left:25px;background:#2DD4BF;box-shadow:0 0 12px #2DD4BF}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.seg button{min-height:46px;border-radius:12px;border:1px solid var(--line-soft);background:rgba(148,163,184,.07);
+  font-size:12px;font-weight:700;color:var(--muted)}
+.seg button.on{color:#04121C;background:linear-gradient(135deg,#38BDF8,#2DD4BF);border-color:transparent}
+
+/* =====================================================================
+   ONBOARDING
+   ===================================================================== */
+#onboard{position:fixed;inset:0;z-index:160;overflow-y:auto;
+  background:radial-gradient(120% 80% at 50% -10%, #12203A, #070B19 60%, #04060F 100%);padding:20px 16px 30px}
+#onboard .ob-inner{max-width:460px;margin:0 auto}
+.ob-logo{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0 18px;text-align:center}
+.ob-logo svg{width:62px;height:62px;filter:drop-shadow(0 0 18px rgba(56,189,248,.6))}
+.ob-logo h1{font-size:26px;font-weight:900;letter-spacing:-.02em;
+  background:linear-gradient(95deg,#F8FAFC,#7DD3FC 60%,#2DD4BF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ob-logo p{font-size:12.5px;color:var(--muted)}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps i{flex:1;height:3px;border-radius:999px;background:rgba(148,163,184,.2)}
+.steps i.on{background:linear-gradient(90deg,#38BDF8,#2DD4BF);box-shadow:0 0 10px rgba(56,189,248,.8)}
+
+/* telas de verificação de idade (simulação de API) */
+.verify-box{padding:18px 14px;border-radius:18px;border:1px dashed var(--line);background:rgba(11,18,34,.75);text-align:center}
+.verify-box .spin{width:46px;height:46px;margin:0 auto 12px;border-radius:50%;border:3px solid rgba(56,189,248,.22);
+  border-top-color:var(--cyan);animation:spin 900ms linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.token{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#5EEAD4;
+  background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.3);border-radius:10px;padding:9px;margin-top:10px;
+  text-align:left;white-space:pre-wrap;word-break:break-all}
+
+/* =====================================================================
+   UTILIDADES / RESPONSIVO
+   ===================================================================== */
+#confettiLayer{position:fixed;inset:0;z-index:198;pointer-events:none;overflow:hidden}
+#confettiLayer span{position:absolute;top:-8%;width:8px;height:14px;border-radius:2px;animation:confFail 1.8s ease-in forwards}
+@keyframes confFail{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@media (min-width:520px){
+  #app{max-width:460px;margin:0 auto;border-left:1px solid rgba(91,192,190,.14);border-right:1px solid rgba(91,192,190,.14)}
+  .hotbar{border-radius:0}
+}
+@media (max-height:640px){
+  .sea-stage{height:168px}
+  .bb-timer{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div id="space" aria-hidden="true"></div>
+
+<!-- ================= ONBOARDING ================= -->
+<div id="onboard">
+  <div class="ob-inner">
+    <div class="ob-logo">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="14" fill="url(#og1)"/>
+        <ellipse cx="24" cy="24" rx="21" ry="7" stroke="#2DD4BF" stroke-width="2.4" transform="rotate(-22 24 24)" opacity=".9"/>
+        <defs><radialGradient id="og1" cx=".35" cy=".3" r=".8">
+          <stop offset="0" stop-color="#7DD3FC"/><stop offset=".6" stop-color="#38BDF8"/><stop offset="1" stop-color="#8B5CF6"/>
+        </radialGradient></defs>
+      </svg>
+      <h1 id="obTitle">Space Z</h1>
+      <p>Cartas, amizade e minijogos em um oceano estelar.</p>
+    </div>
+    <div class="steps" id="obSteps"><i class="on"></i><i></i><i></i></div>
+
+    <!-- passo 1: identidade -->
+    <section id="obStep1" class="card">
+      <h2 style="font-size:17px;font-weight:800;margin-bottom:4px">Quem é você?</h2>
+      <p class="tiny muted" style="margin-bottom:12px">Nada de foto ou documento guardado: só um apelido e sua idade.</p>
+      <div class="field">
+        <label class="label" for="obNick">Apelido</label>
+        <input class="input" id="obNick" maxlength="16" placeholder="ex: Lua_Errlante" autocomplete="off" autocapitalize="off">
+      </div>
+      <div class="field">
+        <label class="label" for="obAge">Idade</label>
+        <input class="input" id="obAge" type="number" inputmode="numeric" min="7" max="99" placeholder="ex: 15">
+      </div>
+      <p class="tiny muted" id="obTierHint">Sua idade define o tier: as salas, cartas e chats que você vê.</p>
+      <button class="btn btn-primary btn-block" id="obNext1" type="button" style="margin-top:12px">Continuar</button>
+    </section>
+
+    <!-- passo 2: verificação de idade + consentimento parental -->
+    <section id="obStep2" class="card" hidden>
+      <h2 style="font-size:17px;font-weight:800;margin-bottom:4px">Verificação de idade</h2>
+      <p class="tiny muted" id="ob2Explain" style="margin-bottom:12px"></p>
+      <div id="obVerifyArea"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn btn-ghost btn-sm" id="obBack2" type="button" style="flex:0 0 auto">Voltar</button>
+        <button class="btn btn-primary btn-sm" id="obNext2" type="button" disabled style="flex:1">Continuar</button>
+      </div>
+    </section>
+
+    <!-- passo 3: perfil + termos -->
+    <section id="obStep3" class="card" hidden>
+      <h2 style="font-size:17px;font-weight:800;margin-bottom:4px">Perfil de bordo</h2>
+      <p class="tiny muted" style="margin-bottom:12px">Aparece só nas suas cartas e no seu perfil.</p>
+      <div class="field">
+        <label class="label" for="obHobbies">Hobbies (separe por vírgula)</label>
+        <input class="input" id="obHobbies" placeholder="animes, skate, desenhar, música">
+      </div>
+      <div class="field">
+        <label class="label" for="obBio">Bio curta</label>
+        <textarea class="input" id="obBio" maxlength="140" style="min-height:74px" placeholder="Adoro descobrir trilhas sonoras e jogar Uno online."></textarea>
+      </div>
+      <label class="check"><input type="checkbox" id="obTerms"><span>Li e aceito os <b>Termos de Uso</b> e a <b>Política de Privacidade (LGPD)</b>: maiores de 18 anos, dados mínimos, sem armazenar documentos.</span></label>
+      <label class="check"><input type="checkbox" id="obCookies" checked><span>Permitir cookies essenciais deste protótipo (salvos apenas no meu dispositivo).</span></label>
+      <button class="btn btn-primary btn-block" id="obFinish" type="button" style="margin-top:10px">Entrar no oceano</button>
+    </section>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+
+  <!-- ZONA 1: header fixo -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="14" fill="url(#hg1)"/>
+        <ellipse cx="24" cy="24" rx="21" ry="7" stroke="#2DD4BF" stroke-width="2.4" transform="rotate(-22 24 24)" opacity=".9"/>
+        <defs><radialGradient id="hg1" cx=".35" cy=".3" r=".8">
+          <stop offset="0" stop-color="#7DD3FC"/><stop offset=".6" stop-color="#38BDF8"/><stop offset="1" stop-color="#8B5CF6"/>
+        </radialGradient></defs>
+      </svg>
+      <span class="brand-name" id="brandName">Space Z</span>
+    </div>
+    <div class="topbar-right">
+      <span class="tier-badge tier-teen" id="tierBadge">TEENS 13-17</span>
+      <button class="icon-btn" id="btnAlerts" aria-label="Notificações e denúncia rápida">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+        </svg>
+        <span class="notif-dot" id="notifDot" hidden></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ZONA 2: área central rolável -->
+  <main id="main">
+
+    <!-- ---------- ABA 1: ESCREVER ---------- -->
+    <section class="view" id="view-write">
+      <h2 class="view-title">Escrever</h2>
+      <p class="view-sub">Uma carta, uma garrafa, um desconhecido do <b>seu</b> oceano.</p>
+
+      <div class="card" style="padding:12px;margin-bottom:12px">
+        <div class="paper paper-fold" id="wPreview">
+          <h4>Carta para o mar</h4>
+          <div class="meta"><span id="pvAge">— anos</span><span id="pvTier">—</span></div>
+          <p id="pvText">Escreva algo legal aqui embaixo…</p>
+          <div class="sign">— <span id="pvNick">Você</span></div>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <div class="field">
+          <label class="label" for="wAge">Sua idade</label>
+          <input class="input" id="wAge" type="number" inputmode="numeric" min="7" max="99">
+        </div>
+        <div class="field">
+          <label class="label" for="wHobbies">Hobbies</label>
+          <input class="input" id="wHobbies" placeholder="animes, skate, desenhar…">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label class="label" for="wText">Apresentação</label>
+          <textarea class="input" id="wText" maxlength="420" placeholder="Oi! Eu sou… e estou procurando alguém para…"></textarea>
+          <div class="row" style="justify-content:space-between;margin-top:2px">
+            <span class="tiny muted">Sem dados pessoais, telefone ou endereço. LGPD-friendly.</span>
+            <span class="tiny muted" id="wCounter">0/420</span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" id="btnThrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v14"/><path d="M6 11l6 6 6-6"/><path d="M3 21h18"/></svg>
+          Jogar no mar
+        </button>
+      </div>
+      <p class="tiny muted" style="margin-top:10px;text-align:center">Sua carta só é visível para o tier <b id="writeTierName">TEEN</b>.</p>
+    </section>
+
+    <!-- ---------- ABA 2: NAVEGAR ---------- -->
+    <section class="view" id="view-sea">
+      <h2 class="view-title">Navegar</h2>
+      <p class="view-sub">Só a garrafa mais recente do seu tier — leve e sem travar o celular.</p>
+
+      <div class="sea-stage" id="seaStage">
+        <div class="stars"></div>
+        <div class="sea-glow"></div>
+        <span class="sonar" id="sonar1"></span>
+        <span class="sonar" id="sonar2"></span>
+        <span class="sonar" id="sonar3"></span>
+        <div class="sea-waves">
+          <svg class="wC" viewBox="0 0 720 160" preserveAspectRatio="none"><path d="M0 60 C 60 20, 120 20, 180 60 C 240 100, 300 100, 360 60 C 420 20, 480 20, 540 60 C 600 100, 660 100, 720 60 L720 160 L0 160 Z" fill="rgba(56,189,248,.18)"/></svg>
+          <svg class="wB" viewBox="0 0 720 160" preserveAspectRatio="none"><path d="M0 70 C 60 30, 120 30, 180 70 C 240 110, 300 110, 360 70 C 420 30, 480 30, 540 70 C 600 110, 660 110, 720 70 L720 160 L0 160 Z" fill="rgba(45,212,191,.2)"/></svg>
+          <svg class="wA" viewBox="0 0 720 160" preserveAspectRatio="none"><path d="M0 80 C 60 40, 120 40, 180 80 C 240 120, 300 120, 360 80 C 420 40, 480 40, 540 80 C 600 120, 660 120, 720 80 L720 160 L0 160 Z" fill="rgba(12,32,60,.92)"/></svg>
+        </div>
+        <svg class="float-bottle" id="seaBottle" viewBox="0 0 60 120" fill="none" hidden>
+          <rect x="23" y="4" width="14" height="13" rx="4" fill="#C08457"/>
+          <path d="M21 17h18v9c0 7 11 11 11 21v46c0 9-6 14-14 14H24c-8 0-14-5-14-14V47c0-10 11-14 11-21z" fill="rgba(125,211,252,.16)" stroke="#7DD3FC" stroke-width="2"/>
+          <rect x="24" y="52" width="12" height="42" rx="5" fill="#F6EBD4" opacity=".92"/>
+          <path d="M27 60h6M27 68h6M27 76h6" stroke="#B08A55" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <button class="fish-btn btn btn-primary btn-block" id="btnFish">Pescar Garrafa</button>
+      <section id="seaResult" class="stack" style="margin-top:14px"></section>
+    </section>
+
+    <!-- ---------- ABA 3: CHATS ---------- -->
+    <section class="view" id="view-chats">
+      <h2 class="view-title">Chats</h2>
+      <p class="view-sub">Conversas abertas por cartas respondidas.</p>
+      <div id="chatList" class="stack"></div>
+      <div id="chatsEmpty" class="card" hidden style="text-align:center;padding:26px 16px">
+        <div style="font-size:38px;margin-bottom:8px">🫙</div>
+        <b style="display:block;font-size:15px;margin-bottom:4px">Nenhuma conversa ainda</b>
+        <p class="tiny muted">Pesque uma garrafa em <b>Navegar</b> e responda para abrir seu primeiro chat.</p>
+      </div>
+    </section>
+
+    <!-- ---------- ABA 4: JOGOS ---------- -->
+    <section class="view" id="view-games">
+      <h2 class="view-title">Jogos</h2>
+      <p class="view-sub">21 minijogos leves — feitos para rodar até em celular simples.</p>
+
+      <button class="feature-banner" id="btnBanana">
+        <span class="selo">DESTAQUE</span>
+        <span class="emoji">🍌</span>
+        <span class="txt">
+          <b>BananaBoom!</b>
+          <span>3 macacos · desarme a bomba cooperando</span>
+        </span>
+      </button>
+
+      <div class="games-grid" id="gamesGrid"></div>
+      <p class="tiny muted" style="margin-top:14px;text-align:center">Jogos com selo verde já estão jogáveis no protótipo.</p>
+    </section>
+
+    <!-- ---------- ABA 5: PERFIL ---------- -->
+    <section class="view" id="view-profile">
+      <h2 class="view-title">Perfil</h2>
+      <p class="view-sub">Seu crachá de bordo e os controles de privacidade.</p>
+      <div id="profileCard" class="stack"></div>
+    </section>
+  </main>
+
+  <!-- ZONA 3: hotbar inferior -->
+  <nav class="hotbar" id="hotbar" aria-label="Navegação principal">
+    <button class="tab active" data-tab="write">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/><path d="M15 5l4 4"/></svg>
+      Escrever
+    </button>
+    <button class="tab" data-tab="sea">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3l2.5 5h-5z"/></svg>
+      Navegar
+    </button>
+    <button class="tab" data-tab="chats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.6-.8L3 21l1.6-4a8.2 8.2 0 0 1-1.1-4.5A8.4 8.4 0 0 1 12 4.2 8.4 8.4 0 0 1 21 11.5z"/></svg>
+      Chats
+    </button>
+    <button class="tab" data-tab="games">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="12" rx="5"/><path d="M7 11v4M5 13h4M15.5 12.5h.01M18 15h.01"/></svg>
+      Jogos
+    </button>
+    <button class="tab" data-tab="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+      Perfil
+    </button>
+  </nav>
+</div>
+
+<!-- ================= PAINEL DE CHAT ================= -->
+<div id="chatPanel" hidden>
+  <header class="chat-head">
+    <button class="icon-btn sm" id="chatBack" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="avatar" id="chatAvatar" style="width:40px;height:40px;flex:0 0 40px;font-size:14px">?</div>
+    <div class="who"><b id="chatName">—</b><span id="chatStatus">online</span></div>
+    <div class="actions">
+      <button class="icon-btn sm" id="btnCallVoice" aria-label="Call de voz">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>
+      </button>
+      <button class="icon-btn sm" id="btnCallCam" aria-label="Call de vídeo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l6-3v10l-6-3z"/></svg>
+        <span id="camLock" style="position:absolute;right:-2px;bottom:-2px;font-size:12px">🔒</span>
+      </button>
+      <button class="icon-btn sm" id="btnChatMenu" aria-label="Mais opções">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="pinned-letter" id="chatPinned"></div>
+  <div class="blocked-banner" id="chatBlocked" hidden></div>
+  <div class="msgs" id="chatMsgs"></div>
+  <div class="typing" id="chatTyping" hidden>digitando…</div>
+  <div class="composer" id="chatComposer">
+    <textarea id="chatInput" rows="1" placeholder="Escreva uma mensagem…" maxlength="400"></textarea>
+    <button class="send-btn" id="chatSend" aria-label="Enviar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+    </button>
+  </div>
+  <div class="ended-bar" id="chatEnded" hidden>Esta conversa foi encerrada. Você pode denunciar o conteúdo pelo menu do topo.</div>
+</div>
+
+<!-- ================= PAINEL DE CHAMADA ================= -->
+<div id="callPanel" hidden>
+  <span class="ring" style="animation-delay:0s"></span>
+  <span class="ring" style="animation-delay:.8s"></span>
+  <div id="callBody" style="position:relative;display:flex;flex-direction:column;align-items:center;gap:14px"></div>
+  <div class="call-actions" id="callActions"></div>
+</div>
+
+<!-- ================= TELA DE JOGO ================= -->
+<div id="gameScreen" hidden style="position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 50% 0%,#0F1B33 0%,#070B19 60%,#04060F 100%)">
+  <header class="chat-head">
+    <button class="icon-btn sm" id="gameBack" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="who" style="flex:1"><b id="gameTitle">Jogo</b><span id="gameSub" style="color:#94A3B8">—</span></div>
+    <span class="chip" id="gameChip" hidden>●</span>
+  </header>
+  <div id="gameBody" style="flex:1;min-height:0;overflow-y:auto;padding:12px 14px calc(28px + env(safe-area-inset-bottom));scrollbar-width:none"></div>
+</div>
+
+<!-- ================= BANNER DE COOKIES ================= -->
+<div class="cookie-banner" id="cookieBanner" hidden>
+  <p>Usamos apenas <b>armazenamento local</b> neste protótipo para salvar seu perfil, cartas e chats. Nada sai do seu aparelho — LGPD aplicada desde o início.</p>
+  <div class="row">
+    <button class="btn btn-sm btn-ghost" id="btnCookiePolicy">Política</button>
+    <button class="btn btn-sm btn-primary" id="btnCookieOk">Entendi</button>
+  </div>
+</div>
+
+<!-- ================= SHEET/MODAL GENÉRICO ================= -->
+<div class="overlay" id="sheet" hidden>
+  <div class="sheet" id="sheetCard">
+    <div class="sheet-head">
+      <h3 id="sheetTitle">Título</h3>
+      <button class="icon-btn sm" id="sheetClose" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-actions" id="sheetActions"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<div id="confettiLayer"></div>
+
+<script>
+/* =====================================================================
+   SPACE Z — protótipo funcional (HTML + CSS + JS puro)
+   ---------------------------------------------------------------------
+   Todo o estado fica em localStorage (protótipo). Os pontos de integração
+   com o Firebase Firestore estão marcados com  // >> FIRESTORE:
+   ===================================================================== */
+
+/* ===================== 1. CONFIGURAÇÃO GLOBAL ===================== */
+const CONFIG = {
+  APP_NAME: "Space Z",          // <- nome do app (mude aqui)
+  STORAGE_KEY: "spacez.state.v1",
+  MIN_AGE: 7,
+  MAX_AGE: 99,
+  BANANA_SECONDS: 90,           // tempo da bomba no BananaBoom!
+  LETTER_LIMIT: 420,
+  SEED_LETTERS: true            // cria cartas de exemplo (outros "usuários") por tier
+};
+
+/* faixas etárias — isolamento rígido */
+const TIERS = {
+  kids:  { label: "KIDS 7-12",    short: "KIDS",  desc: "até 12 anos" },
+  teen:  { label: "TEENS 13-17",  short: "TEEN",  desc: "13 a 17 anos" },
+  adult: { label: "18+ VERIFICADO", short: "ADULT", desc: "18 anos ou mais" }
+};
+
+/* ===================== 2. HELPERS ===================== */
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const uid = (p) => p + "_" + Math.random().toString(36).slice(2, 9);
+const nowISO = () => new Date().toISOString();
+const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+function fmtDay(iso) {
+  const d = new Date(iso), today = new Date();
+  const same = d.toDateString() === today.toDateString();
+  return same ? "hoje" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
+/* toast */
+function toast(msg, kind = "") {
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.textContent = msg;
+  $("#toastWrap").appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(8px)"; el.style.transition = "all .25s"; }, 2300);
+  setTimeout(() => el.remove(), 2650);
+}
+
+/* confete leve (DOM, sem canvas) */
+function confetti(n = 26) {
+  const layer = $("#confettiLayer");
+  const colors = ["#38BDF8", "#2DD4BF", "#FFD166", "#8B5CF6", "#F8FAFC"];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("span");
+    s.style.left = Math.random() * 100 + "%";
+    s.style.background = colors[i % colors.length];
+    s.style.animationDelay = (Math.random() * 0.5) + "s";
+    s.style.animationDuration = (1.4 + Math.random()) + "s";
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 2600);
+  }
+}
+
+/* ===================== 3. ESTADO / PERSISTÊNCIA ===================== */
+function defaultState() {
+  return {
+    version: 1,
+    profile: null,          // { nick, age, tier, ageVerified, parentalEmail, parentalStatus, hobbies, bio }
+    letters: [],            // cartas (nossas + do "pool" simulado)
+    chats: [],              // conversas abertas
+    cookiesOk: false,
+    testMode: false,        // alternar tier para testar o protótipo
+    seenTerms: false
+  };
+}
+let S = defaultState();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+    if (raw) S = Object.assign(defaultState(), JSON.parse(raw));
+  } catch (e) { console.warn("Falha ao ler localStorage", e); }
+  if (CONFIG.SEED_LETTERS) seedLetters();
+}
+function save() {
+  try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(S)); }
+  catch (e) { console.warn("Falha ao salvar", e); }
+  /* >> FIRESTORE: aqui entraria a sincronização (setDoc/updateDoc) da coleção
+     "users/{uid}" e "letters/{letterId}". */
+}
+
+/* cartas de exemplo por tier (simulam outros usuários do mesmo oceano) */
+function seedLetters() {
+  const seed = [
+    { nick: "Lua_Errante",  age: 11, tier: "kids",  hobbies: "desenhar, pokémon",       text: "Oi! Gosto de desenhar dragões e queria alguém para trocar ideias de história em quadrinho." },
+    { nick: "Pipoca_Z",     age: 12, tier: "kids",  hobbies: "música, xadrez",          text: "Toco flauta na escola e amo xadrez. Me manda sua abertura favorita!" },
+    { nick: "Trovão_13",    age: 14, tier: "teen",  hobbies: "animes, skate",           text: "Tô viciado em animes de esporte e ando de skate todo sábado. Quer conversar sobre trilhas sonoras?" },
+    { nick: "Nina_Cyber",   age: 16, tier: "teen",  hobbies: "programação, k-pop",      text: "Faço sites em HTML e escuto k-pop enquanto programo. Me indica uma música?" },
+    { nick: "Rafa_Mares",   age: 17, tier: "teen",  hobbies: "fotografia, mar",         text: "Fotografo pôr do sol na praia. Procuro alguém para jogar Stop e conversar sobre viagens." },
+    { nick: "Vetor_28",     age: 28, tier: "adult", hobbies: "café, tabuleiro",         text: "Trabalho com design e jogo tabuleiro nos fins de semana. Bora um Uno online?" },
+    { nick: "Helena_Voz",   age: 33, tier: "adult", hobbies: "violão, corrida",         text: "Toco violão e corro de manhã. Adoraria trocar dicas de músicas e séries." }
+  ];
+  seed.forEach((s, i) => {
+    const id = "seed_" + i;
+    if (S.letters.some((l) => l.id === id)) return;
+    S.letters.push({ id, authorId: "bot_" + i, authorNick: s.nick, age: s.age, tier: s.tier,
+      hobbies: s.hobbies, text: s.text, createdAt: new Date(Date.now() - (i + 1) * 3600e3).toISOString(), mine: false });
+  });
+}
+
+/* ===================== 4. VERIFICAÇÃO DE IDADE (SIMULADA) ===================== */
+/* Simula Yoti/Didit: envia a estimativa e RECEBE SÓ UM TOKEN BOOLEANO.
+   Nenhuma imagem/documento é enviado, guardado ou trafegado aqui. */
+function verifyAgeAPI(age) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const tier = age <= 12 ? "kids" : age <= 17 ? "teen" : "adult";
+      resolve({
+        ageVerified: true,               // token booleano (como no retorno real da API)
+        tier,
+        method: "simulated-yoti",
+        token: "smt_" + Math.random().toString(36).slice(2, 10),
+        // >> IMAGEM/DOCUMENTO: descartada imediatamente (nunca persistir — LGPD art. 5º)
+      });
+    }, 900);
+  });
+}
+
+/* ===================== 5. REGRAS DE NEGÓCIO ===================== */
+const tierOf = (age) => (age <= 12 ? "kids" : age <= 17 ? "teen" : "adult");
+const P = () => S.profile || {};
+const myTier = () => (S.testMode ? P().testTier || P().tier : P().tier);
+const needsParental = () => ["kids", "teen"].includes(myTier());
+const parentalPending = () => needsParental() && P().parentalStatus !== "approved";
+const canVideoCall = () => myTier() === "adult" && P().ageVerified === true;
+
+/* filtro simples de palavras impróprias (boa-fé, não substitui moderação) */
+const BAD_WORDS = ["merda", "porra", "caralho", "buceta", "viado", "puta", "idiota", "burro", "otario", "otário", "lixo"];
+const BAD_WORDS_STRICT = ["nude", "nudes", "cp", "drogas", "arma", "matar"];
+function filterProfanity(text) {
+  let out = text, changed = false;
+  [...BAD_WORDS, ...BAD_WORDS_STRICT].forEach((w) => {
+    const rx = new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "gi");
+    if (rx.test(out)) { changed = true; out = out.replace(rx, "‚‚‚"); }
+  });
+  return { clean: out, changed };
+}
+
+/* ===================== 6. ABAS / NAVEGAÇÃO ===================== */
+let activeTab = "write";
+function setTab(tab) {
+  activeTab = tab;
+  $$("#hotbar .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  $$("#main .view").forEach((v) => v.classList.toggle("active", v.id === "view-" + tab));
+  const view = $("#view-" + tab);
+  if (view) view.scrollTop = 0;
+  if (tab === "chats") renderChatList();
+  if (tab === "profile") renderProfile();
+  if (tab === "sea") refreshSea();
+}
+
+/* ===================== 7. HEADER ===================== */
+function renderHeader() {
+  const t = myTier();
+  const badge = $("#tierBadge");
+  badge.className = "tier-badge tier-" + t + (S.testMode ? " is-test" : "");
+  badge.textContent = (S.testMode ? "TESTE · " : "") + TIERS[t].label;
+  const unread = S.chats.reduce((n, c) => n + (c.unread || 0), 0);
+  $("#notifDot").hidden = unread === 0;
+}
+
+/* ===================== 8. ONBOARDING ===================== */
+let obData = { nick: "", age: null, tier: "teen", ageVerified: false, parentalEmail: "", parentalStatus: "pending" };
+
+function obGo(step) {
+  [1, 2, 3].forEach((n) => { $("#obStep" + n).hidden = n !== step; });
+  $$("#obSteps i").forEach((el, i) => el.classList.toggle("on", i < step));
+  $("#onboard").scrollTop = 0;
+}
+
+function initOnboarding() {
+  $("#obTitle").textContent = CONFIG.APP_NAME;
+  $(".brand-name").textContent = CONFIG.APP_NAME;
+
+  /* --- passo 1 --- */
+  $("#obAge").addEventListener("input", () => {
+    const a = parseInt($("#obAge").value, 10);
+    if (!a || a < CONFIG.MIN_AGE || a > CONFIG.MAX_AGE) { $("#obTierHint").textContent = "Informe uma idade entre 7 e 99 anos."; return; }
+    const t = tierOf(a);
+    $("#obTierHint").innerHTML = "Sua faixa: <b>" + TIERS[t].label + "</b> — " + TIERS[t].desc + ". As salas, cartas e chats são isolados por faixa.";
+  });
+
+  $("#obNext1").addEventListener("click", () => {
+    const nick = $("#obNick").value.trim();
+    const age = parseInt($("#obAge").value, 10);
+    if (nick.length < 3) return toast("Escolha um apelido com 3+ letras.", "warn");
+    if (!age || age < CONFIG.MIN_AGE || age > CONFIG.MAX_AGE) return toast("Informe uma idade válida.", "warn");
+    obData.nick = nick.replace(/[<>]/g, "");
+    obData.age = age;
+    obData.tier = tierOf(age);
+    buildObStep2();
+    obGo(2);
+  });
+
+  $("#obBack2").addEventListener("click", () => obGo(1));
+
+  $("#obNext2").addEventListener("click", () => {
+    if (!obData.ageVerified) return;
+    /* consentimento parental: menor de 18 exige e-mail do responsável */
+    if (["kids", "teen"].includes(obData.tier)) {
+      const mail = $("#obParentMail") ? $("#obParentMail").value.trim() : "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return toast("Informe o e-mail do responsável.", "warn");
+      obData.parentalEmail = mail;
+      obData.parentalStatus = "pending";
+      /* >> FIRESTORE: criar doc "parentalConsents/{uid}" { email, status:'pending', createdAt } */
+    }
+    obGo(3);
+  });
+
+  $("#obFinish").addEventListener("click", () => {
+    if (!$("#obTerms").checked) return toast("É preciso aceitar os Termos e a Política de Privacidade.", "warn");
+    const hobbiesRaw = $("#obHobbies").value.trim();
+    S.profile = {
+      nick: obData.nick, age: obData.age, tier: obData.tier, ageVerified: obData.ageVerified,
+      parentalEmail: obData.parentalEmail || "", parentalStatus: obData.parentalEmail ? "pending" : "not_required",
+      hobbies: hobbiesRaw ? hobbiesRaw.split(",").map((h) => h.trim()).filter(Boolean).slice(0, 6) : [],
+      bio: $("#obBio").value.trim() || "Explorando o oceano estelar.",
+      createdAt: nowISO(), testTier: obData.tier
+    };
+    S.cookiesOk = $("#obCookies").checked;
+    S.seenTerms = true;
+    save();
+    /* >> FIRESTORE: setDoc(doc(db,'users',uid), profile) — nunca salvar documentos */
+    bootApp();
+    toast("Bem-vindo(a) a bordo, " + S.profile.nick + "!", "ok");
+  });
+}
+
+function buildObStep2() {
+  const t = obData.tier;
+  const area = $("#obVerifyArea");
+  const isMinor = t !== "adult";
+  $("#ob2Explain").innerHTML = isMinor
+    ? "Para menores de 18 anos pedimos o e-mail de um responsável. A liberação das funções sociais só acontece depois da aprovação."
+    : "Para o tier adulto confirmamos sua idade por um provedor de verificação. <b>Nenhum documento é guardado</b>: só volta um token <code>ageVerified</code>.";
+
+  area.innerHTML = "";
+  if (isMinor) {
+    area.innerHTML =
+      '<div class="field"><label class="label" for="obParentMail">E-mail do responsável</label>' +
+      '<input class="input" id="obParentMail" type="email" inputmode="email" placeholder="responsavel@email.com" autocomplete="off"></div>' +
+      '<div class="verify-box" id="obVerifyBox">' +
+      '<p class="tiny muted" style="margin-bottom:10px">O consentimento é registrado com data e pode ser revogado no Perfil (LGPD art. 14).</p>' +
+      '<button class="btn btn-primary btn-block" id="obVerifyBtn" type="button">Solicitar aprovação do responsável</button></div>';
+    $("#obVerifyBtn").addEventListener("click", () => {
+      const mail = $("#obParentMail").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return toast("E-mail inválido.", "warn");
+      obData.ageVerified = true;
+      $("#obVerifyBox").innerHTML = '<p class="tiny" style="color:#FDE68A;font-weight:700">⏳ Aguardando aprovação parental</p>' +
+        '<p class="tiny muted" style="margin-top:6px">Enviamos um pedido para ' + esc(mail) + ". No protótipo você pode aprovar manualmente no Perfil.</p>";
+      $("#obNext2").disabled = false;
+      toast("Solicitação registrada.", "ok");
+    });
+  } else {
+    area.innerHTML =
+      '<div class="verify-box" id="obVerifyBox">' +
+      '<div style="font-size:34px;margin-bottom:8px">🪪</div>' +
+      '<p class="tiny muted" style="margin-bottom:12px">Integração simulada (Yoti / Didit). A imagem é descartada na hora.</p>' +
+      '<button class="btn btn-primary btn-block" id="obVerifyBtn" type="button">Verificar minha idade</button>' +
+      "</div>";
+    $("#obVerifyBtn").addEventListener("click", async () => {
+      const box = $("#obVerifyBox");
+      box.innerHTML = '<div class="spin"></div><p class="tiny muted">Analisando idade…</p>';
+      const res = await verifyAgeAPI(obData.age);
+      obData.ageVerified = res.ageVerified;
+      box.innerHTML = '<p class="tiny" style="color:#5EEAD4;font-weight:800">✅ Idade confirmada</p>' +
+        '<div class="token">{\n  "ageVerified": ' + res.ageVerified + ',\n  "tier": "' + res.tier + '",\n  "method": "' + res.method + '"\n}</div>' +
+        '<p class="tiny muted" style="margin-top:8px">Documento descartado e não armazenado.</p>';
+      $("#obNext2").disabled = false;
+      save();
+    });
+  }
+}
+
+/* ===================== 9. TRAVA POR APROVAÇÃO PARENTAL ===================== */
+function lockBannerHTML() {
+  return '<div class="lock-banner" data-lock="1">' +
+    "<b>⏳ Aguardando aprovação parental</b>" +
+    "<p>Enquanto o responsável não aprova, as funções sociais ficam bloqueadas: cartas, chats e chamadas.</p>" +
+    '<button class="btn btn-sm btn-secondary" data-approve-parental="1" type="button">Simular aprovação do responsável</button>' +
+    "</div>";
+}
+function applyLockState() {
+  const locked = parentalPending();
+  ["write", "sea", "chats"].forEach((tab) => {
+    const view = $("#view-" + tab);
+    const existing = view.querySelector('[data-lock="1"]');
+    if (locked && !existing) view.insertAdjacentHTML("afterbegin", lockBannerHTML());
+    if (!locked && existing) existing.remove();
+  });
+  $$("[data-approve-parental]").forEach((b) => {
+    if (b.dataset.bound) return;
+    b.dataset.bound = "1";
+    b.addEventListener("click", () => {
+    S.profile.parentalStatus = "approved";
+    S.profile.parentalApprovedAt = nowISO();
+    save();
+    applyLockState(); renderHeader(); renderProfile();
+    toast("Aprovação parental registrada (simulação).", "ok");
+    });
+  });
+}
+
+/* ===================== 10. ABA ESCREVER ===================== */
+function initWrite() {
+  const age = $("#wAge"), hob = $("#wHobbies"), txt = $("#wText");
+  const sync = () => {
+    const a = parseInt(age.value, 10);
+    $("#pvAge").textContent = a ? a + " anos" : "— anos";
+    $("#pvTier").textContent = a ? TIERS[tierOf(a)].short : "—";
+    $("#pvText").textContent = txt.value.trim() || "Escreva algo legal aqui embaixo…";
+    $("#pvNick").textContent = P().nick || "Você";
+    $("#wCounter").textContent = txt.value.length + "/" + CONFIG.LETTER_LIMIT;
+  };
+  [age, hob, txt].forEach((el) => el.addEventListener("input", sync));
+  $("#btnThrow").addEventListener("click", handleThrow);
+  sync();
+}
+
+function handleThrow() {
+  if (parentalPending()) return toast("Aguardando aprovação parental.", "warn");
+  const age = parseInt($("#wAge").value, 10);
+  const hobbies = $("#wHobbies").value.trim();
+  const text = $("#wText").value.trim();
+  if (!age || age < CONFIG.MIN_AGE || age > CONFIG.MAX_AGE) return toast("Confirme sua idade na carta.", "warn");
+  if (text.length < 12) return toast("Escreva um pouco mais (mín. 12 letras).", "warn");
+  const f = filterProfanity(text + " " + hobbies);
+  if (f.changed) toast("Filtro de segurança ajustou algumas palavras.", "warn");
+
+  const letter = {
+    id: uid("letter"), authorId: "me", authorNick: P().nick, age, tier: tierOf(age),
+    hobbies, text: f.clean, createdAt: nowISO(), mine: true
+  };
+  playThrowAnimation(letter, () => {
+    S.letters.unshift(letter);
+    save();
+    /* >> FIRESTORE: addDoc(collection(db,'letters'), {...letter, tier, createdAt:serverTimestamp()})
+       e uma query "a mais recente do tier" para o Navegar: where('tier','==',myTier).orderBy('createdAt','desc').limit(1) */
+    $("#wText").value = "";
+    $("#wCounter").textContent = "0/" + CONFIG.LETTER_LIMIT;
+    $("#pvText").textContent = "Escreva algo legal aqui embaixo…";
+    toast("Sua garrafa está no mar! 🫧", "ok");
+  });
+}
+
+/* --- animação: papel → garrafa → mar --- */
+const BOTTLE_SVG =
+  '<svg viewBox="0 0 60 120" fill="none" style="width:100%;display:block">' +
+  '<path d="M21 14h18v10c0 7 11 11 11 21v50c0 9-6 14-14 14H24c-8 0-14-5-14-14V45c0-10 11-14 11-21z" fill="rgba(125,211,252,.18)" stroke="#7DD3FC" stroke-width="2"/>' +
+  '<rect x="24" y="52" width="12" height="44" rx="5" fill="#F6EBD4" opacity=".95"/>' +
+  '<path d="M27 62h6M27 70h6M27 78h6M27 86h6" stroke="#B08A55" stroke-width="1.6" stroke-linecap="round"/>' +
+  "</svg>";
+
+function stageWaves() {
+  return '<div class="ts-water">' +
+    '<svg class="w2" viewBox="0 0 720 160" preserveAspectRatio="none"><path d="M0 70 C 60 30, 120 30, 180 70 C 240 110, 300 110, 360 70 C 420 30, 480 30, 540 70 C 600 110, 660 110, 720 70 L720 160 L0 160 Z" fill="rgba(45,212,191,.28)"/></svg>' +
+    '<svg class="w1" viewBox="0 0 720 160" preserveAspectRatio="none"><path d="M0 80 C 60 40, 120 40, 180 80 C 240 120, 300 120, 360 80 C 420 40, 480 40, 540 80 C 600 120, 660 120, 720 80 L720 160 L0 160 Z" fill="rgba(10,26,48,.95)"/></svg>' +
+    "</div>";
+}
+
+function playThrowAnimation(letter, done) {
+  const stage = document.createElement("div");
+  stage.id = "throwStage";
+  stage.innerHTML =
+    '<div class="ts-wrap">' +
+      '<div class="ts-caption" id="tsCap">Enrolando a carta…</div>' +
+      '<div class="ts-fizz" id="tsFizz"></div>' +
+      '<div class="ts-sheet" id="tsSheet"><b>Carta para o mar</b><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="ts-bottle" id="tsBottle" style="position:absolute">' + BOTTLE_SVG +
+        '<div class="ts-roll-in" id="tsRoll" style="top:44%;left:50%;margin-left:-13px;width:26px;height:52px"></div>' +
+        '<div class="ts-cork" id="tsCork" style="top:-16px;left:50%;margin-left:-17px">' +
+          '<svg viewBox="0 0 34 26" style="width:34px;height:26px"><rect x="2" y="2" width="30" height="22" rx="6" fill="#C08457" stroke="#8B5E3C" stroke-width="2"/><path d="M9 8v10M17 8v10M25 8v10" stroke="#8B5E3C" stroke-width="1.6"/></svg>' +
+        "</div>" +
+      "</div>" +
+      '<div class="ts-splash" id="tsSplash" style="left:50%;bottom:24vh"></div>' +
+    "</div>" + stageWaves();
+  document.body.appendChild(stage);
+
+  const cap = $("#tsCap", stage), sheet = $("#tsSheet", stage), bottle = $("#tsBottle", stage);
+  const roll = $("#tsRoll", stage), cork = $("#tsCork", stage), fizz = $("#tsFizz", stage), splash = $("#tsSplash", stage);
+
+  setTimeout(() => { sheet.classList.add("step-roll"); cap.textContent = "Enrolando a carta…"; }, 60);
+  setTimeout(() => { bottle.classList.add("show"); roll.classList.add("show"); cap.textContent = "Guardando na garrafa…"; }, 1150);
+  setTimeout(() => { cork.classList.add("show"); fizz.classList.add("show"); cap.textContent = "Colocando a rolha…"; }, 2000);
+  setTimeout(() => { cap.textContent = "Lançando ao mar!"; }, 2700);
+  setTimeout(() => { bottle.classList.add("launch"); }, 2900);
+  setTimeout(() => { splash.classList.add("show"); cap.textContent = "Boa viagem, garrafa! 🫧"; }, 3700);
+  setTimeout(() => { stage.style.transition = "opacity .35s"; stage.style.opacity = "0"; }, 4500);
+  setTimeout(() => { stage.remove(); done && done(); }, 4900);
+}
+
+/* ===================== 11. ABA NAVEGAR ===================== */
+let seaFound = null;      // carta exibida no momento
+let seaBusy = false;
+
+function latestLetterForMe() {
+  const t = myTier();
+  const mine = S.letters.filter((l) => l.tier === t && !l.mine);
+  mine.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return mine[0] || null;
+}
+
+function refreshSea() {
+  const bottle = $("#seaBottle");
+  if (seaFound) { bottle.hidden = false; bottle.classList.add("arriving"); }
+  else { bottle.hidden = true; bottle.classList.remove("arriving"); }
+}
+
+function initSea() {
+  $("#btnFish").addEventListener("click", handleFish);
+  $("#seaBottle").addEventListener("click", handleFish);
+}
+
+function handleFish() {
+  if (seaBusy) return;
+  if (parentalPending()) return toast("Aguardando aprovação parental.", "warn");
+  const letter = latestLetterForMe();
+  const stage = $("#seaStage");
+  seaBusy = true;
+  $("#sonar1").classList.add("on"); $("#sonar2").classList.add("on"); $("#sonar3").classList.add("on");
+  $("#btnFish").disabled = true;
+  $("#btnFish").textContent = "Procurando no oceano…";
+  $("#seaResult").innerHTML = "";
+  $("#seaBottle").hidden = true;
+
+  setTimeout(() => {
+    ["#sonar1", "#sonar2", "#sonar3"].forEach((s) => $(s).classList.remove("on"));
+    $("#btnFish").disabled = false;
+    $("#btnFish").textContent = "Pescar Garrafa";
+    seaBusy = false;
+    if (!letter) {
+      $("#seaResult").innerHTML = '<div class="card" style="text-align:center"><p class="tiny muted">Nenhuma garrafa do seu tier boiando agora. Jogue uma carta no mar primeiro!</p></div>';
+      return toast("O oceano está vazio por aqui.", "warn");
+    }
+    seaFound = letter;
+    $("#seaBottle").hidden = false;
+    $("#seaBottle").classList.remove("arriving");
+    void $("#seaBottle").offsetWidth;
+    $("#seaBottle").classList.add("arriving");
+    setTimeout(() => showFoundLetter(letter), 900);
+  }, 1500);
+}
+
+function showFoundLetter(letter) {
+  const box = $("#seaResult");
+  box.innerHTML =
+    '<div class="card" style="padding:12px">' +
+      '<div class="paper unroll" id="seaPaper">' +
+        "<h4>Garrafa encontrada 🫙</h4>" +
+        '<div class="meta"><span>' + letter.age + " anos</span><span>" + TIERS[letter.tier].short + "</span><span>" + fmtDay(letter.createdAt) + "</span></div>" +
+        "<p>" + esc(letter.text) + "</p>" +
+        (letter.hobbies ? '<div class="sign">gosta de: ' + esc(letter.hobbies) + "</div>" : "") +
+        '<div class="sign">— ' + esc(letter.authorNick) + "</div>" +
+      "</div>" +
+    "</div>" +
+    '<div class="row"><button class="btn btn-ghost btn-sm" id="btnReturn" style="flex:1">Devolver ao mar</button>' +
+    '<button class="btn btn-primary btn-sm" id="btnReply" style="flex:1.2">Responder (Abrir Chat)</button></div>' +
+    '<p class="tiny muted" style="text-align:center">Só aparece a garrafa mais recente do seu tier (proteção contra sobrecarga).</p>';
+
+  $("#btnReturn").addEventListener("click", () => {
+    box.innerHTML = "";
+    seaFound = null;
+    refreshSea();
+    toast("Garrafa devolvida ao mar.", "ok");
+  });
+  $("#btnReply").addEventListener("click", () => openChatFromLetter(letter));
+}
+
+/* ===================== 12. CHATS ===================== */
+let activeChatId = null;
+
+function openChatFromLetter(letter) {
+  if (parentalPending()) return toast("Aguardando aprovação parental.", "warn");
+  let chat = S.chats.find((c) => c.peerId === letter.authorId);
+  if (!chat) {
+    chat = {
+      id: uid("chat"), peerId: letter.authorId || uid("peer"), peerNick: letter.authorNick,
+      peerTier: letter.tier, online: Math.random() > 0.3, letterId: letter.id,
+      letterText: letter.text, letterAge: letter.age, letterHobbies: letter.hobbies,
+      messages: [], blocked: false, ended: false, unread: 0, createdAt: nowISO()
+    };
+    S.chats.unshift(chat);
+    chat.messages.push({ from: "sys", text: "Conversa aberta a partir da carta de " + letter.authorNick, at: nowISO() });
+    /* >> FIRESTORE: addDoc(collection(db,'chats'), chat) + subcollection 'messages' */
+  }
+  save();
+  openChat(chat.id);
+}
+
+function openChat(id) {
+  activeChatId = id;
+  const chat = S.chats.find((c) => c.id === id);
+  if (!chat) return;
+  chat.unread = 0;
+  save();
+  renderHeader();
+  const p = $("#chatPanel");
+  p.hidden = false;
+  $("#chatAvatar").textContent = chat.peerNick.slice(0, 1).toUpperCase();
+  $("#chatName").textContent = chat.peerNick;
+  $("#chatStatus").textContent = chat.online ? "online" : "visto há pouco";
+  $("#chatStatus").style.color = chat.online ? "#34D399" : "#94A3B8";
+  $("#chatPinned").innerHTML = "<b>Carta original</b>" + esc(chat.letterText);
+  $("#chatBlocked").hidden = !chat.blocked;
+  if (chat.blocked) $("#chatBlocked").innerHTML = "🚫 Você bloqueou esta conversa. Desbloqueie no menu ⋮ para continuar.";
+  $("#chatEnded").hidden = !chat.ended;
+  $("#chatComposer").hidden = chat.blocked || chat.ended;
+  renderMessages(chat);
+  updateCamLock();
+}
+
+function closeChat() {
+  $("#chatPanel").hidden = true;
+  activeChatId = null;
+  renderChatList();
+}
+
+function renderMessages(chat) {
+  const box = $("#chatMsgs");
+  box.innerHTML = chat.messages.map((m) => {
+    if (m.from === "sys") return '<div class="msg sys">' + esc(m.text) + "</div>";
+    return '<div class="msg ' + (m.from === "me" ? "me" : "them") + '">' + esc(m.text) + "<time>" + fmtTime(m.at) + "</time></div>";
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendMessage() {
+  const input = $("#chatInput");
+  const chat = S.chats.find((c) => c.id === activeChatId);
+  if (!chat || chat.blocked || chat.ended) return;
+  const raw = input.value.trim();
+  if (!raw) return;
+  const { clean, changed } = filterProfanity(raw);
+  if (changed) toast("Filtro de segurança ajustou sua mensagem.", "warn");
+  chat.messages.push({ from: "me", text: clean, at: nowISO() });
+  input.value = "";
+  save();
+  renderMessages(chat);
+  /* >> FIRESTORE: addDoc(collection(db,'chats',chatId,'messages'), {...}) */
+
+  /* resposta simulada para dar vida ao protótipo */
+  if (chat.online && !chat.ended) {
+    $("#chatTyping").hidden = false;
+    setTimeout(() => {
+      $("#chatTyping").hidden = true;
+      const replies = [
+        "Adorei sua carta! 😄", "Bora jogar uma partida depois?", "Você curte quais jogos?",
+        "Conta mais de onde você fala!", "Nunca joguei BananaBoom, me ensina?", "Boa! Concordo demais."
+      ];
+      chat.messages.push({ from: "them", text: replies[Math.floor(Math.random() * replies.length)], at: nowISO() });
+      save();
+      if (activeChatId === chat.id) renderMessages(chat);
+    }, 1100 + Math.random() * 900);
+  }
+}
+
+function renderChatList() {
+  const wrap = $("#chatList");
+  if (!S.chats.length) { wrap.innerHTML = ""; $("#chatsEmpty").hidden = false; return; }
+  $("#chatsEmpty").hidden = true;
+  wrap.innerHTML = S.chats.map((c) => {
+    const last = c.messages.filter((m) => m.from !== "sys").slice(-1)[0];
+    const preview = c.blocked ? "Conversa bloqueada" : (last ? (last.from === "me" ? "Você: " : "") + esc(last.text) : "Conversa recém-aberta");
+    return '<button class="chat-row" data-chat="' + c.id + '">' +
+      '<div class="avatar ' + (c.peerTier === "adult" ? "purple" : c.peerTier === "kids" ? "yellow" : "") + '">' + esc(c.peerNick.slice(0, 1).toUpperCase()) +
+        (c.online ? '<span class="online"></span>' : "") + "</div>" +
+      '<div class="chat-meta"><b>' + esc(c.peerNick) + '<span class="chip ' + c.peerTier + '" style="font-size:9px">' + TIERS[c.peerTier].short + "</span></b>" +
+      "<span>" + preview + "</span></div>" +
+      (c.unread ? '<span class="chip" style="background:linear-gradient(135deg,#38BDF8,#2DD4BF);color:#04121C;border:0">' + c.unread + "</span>" : "") +
+      "</button>";
+  }).join("");
+  $$("[data-chat]").forEach((b) => b.addEventListener("click", () => openChat(b.dataset.chat)));
+}
+
+/* câmera: só adulto verificado */
+function updateCamLock() {
+  const lock = $("#camLock");
+  const btn = $("#btnCallCam");
+  if (canVideoCall()) {
+    lock.hidden = true;
+    btn.style.opacity = "1";
+    btn.setAttribute("aria-label", "Call de vídeo liberada");
+  } else {
+    lock.hidden = false;
+    btn.style.opacity = ".55";
+    btn.setAttribute("aria-label", "Call de vídeo bloqueada para esta faixa etária");
+  }
+}
+
+function initChat() {
+  $("#chatBack").addEventListener("click", closeChat);
+  $("#chatSend").addEventListener("click", sendMessage);
+  $("#chatInput").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 110) + "px"; });
+  $("#chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+  /* menu bloquear / denunciar */
+  $("#btnChatMenu").addEventListener("click", () => {
+    const chat = S.chats.find((c) => c.id === activeChatId);
+    if (!chat) return;
+    openSheet({
+      title: "Segurança da conversa",
+      body: '<p><b>' + esc(chat.peerNick) + "</b> — " + TIERS[chat.peerTier].label + "</p>" +
+            "<p class='tiny muted'>Bloquear impede novas mensagens. Denunciar envia o caso para a moderação do Space Z (no protótipo fica registrado no aparelho).</p>",
+      actions: [
+        { label: chat.blocked ? "Desbloquear usuário" : "🚫 Bloquear usuário", cls: "btn-ghost", fn: () => {
+            chat.blocked = !chat.blocked; save(); closeSheet(); openChat(chat.id); toast(chat.blocked ? "Usuário bloqueado." : "Usuário desbloqueado.", "ok");
+          } },
+        { label: "⚑ Denunciar conversa", cls: "btn-danger", fn: () => {
+            closeSheet();
+            setTimeout(() => openReportSheet("conversa de " + chat.peerNick), 180);
+          } }
+      ],
+      center: true
+    });
+  });
+
+  /* call de voz: liberada dentro do mesmo tier */
+  $("#btnCallVoice").addEventListener("click", () => startCall("voice"));
+  /* call de vídeo: bloqueada se não for adulto verificado */
+  $("#btnCallCam").addEventListener("click", () => startCall("video"));
+}
+
+/* ===================== 13. CHAMADAS ===================== */
+function startCall(kind) {
+  const chat = S.chats.find((c) => c.id === activeChatId);
+  if (!chat) return;
+  if (chat.blocked) return toast("Desbloqueie o usuário para ligar.", "warn");
+  if (kind === "video" && !canVideoCall()) {
+    const msg = myTier() === "adult"
+      ? "Call de vídeo exige verificação de idade aprovada."
+      : "Call de vídeo é bloqueada para " + TIERS[myTier()].label + ". Só o tier adulto verificado libera a câmera.";
+    return openSheet({
+      title: "Call de vídeo bloqueada 🔒", center: true,
+      body: "<p>" + msg + "</p><p class='tiny muted' style='margin-top:8px'>A Call de <b>voz</b> continua liberada dentro da sua faixa etária.</p>",
+      actions: [{ label: "Entendi", cls: "btn-primary", fn: closeSheet }]
+    });
+  }
+  const panel = $("#callPanel");
+  panel.hidden = false;
+  $("#callBody").innerHTML =
+    '<div class="avatar lg ' + (chat.peerTier === "adult" ? "purple" : chat.peerTier === "kids" ? "yellow" : "") + '" style="margin:0 auto">' + esc(chat.peerNick.slice(0, 1).toUpperCase()) + "</div>" +
+    "<div><b style='display:block;font-size:18px'>" + esc(chat.peerNick) + "</b>" +
+    "<span class='tiny muted'>" + (kind === "video" ? "Chamada de vídeo" : "Chamada de voz") + " · " + TIERS[chat.peerTier].label + "</span></div>" +
+    (kind === "video"
+      ? '<div class="cam-preview"><div style="text-align:center"><div style="font-size:44px">🎥</div><p class="tiny muted" style="margin-top:8px">Câmera local (simulada)</p><p class="tiny muted" style="opacity:.6">vídeo p2p simulado</p></div></div>'
+      : '<div style="font-size:54px;letter-spacing:6px;animation:floaty 2.4s ease-in-out infinite">•••</div><p class="tiny" style="color:#7DD3FC">Conectando…</p>');
+  $("#callActions").innerHTML =
+    '<button class="btn btn-sm btn-ghost" id="callMute">🎙️ Mudo</button>' +
+    '<button class="btn btn-sm btn-danger" id="callEnd">Encerrar</button>';
+  $("#callMute").addEventListener("click", () => toast("Microfone alternado (simulado)."));
+  $("#callEnd").addEventListener("click", () => { panel.hidden = true; toast("Chamada encerrada."); });
+}
+
+/* ===================== 14. SHEETS / MODAIS ===================== */
+function openSheet({ title, body, actions = [], center = false }) {
+  $("#sheetTitle").textContent = title;
+  $("#sheetBody").innerHTML = body;
+  const act = $("#sheetActions");
+  act.innerHTML = "";
+  act.classList.toggle("row", false);
+  if (actions.length === 2 && actions.every((a) => (a.cls || "").includes("btn-")) ) {
+    const row = document.createElement("div"); row.className = "row";
+    actions.forEach((a) => {
+      const b = document.createElement("button");
+      b.className = "btn btn-sm " + (a.cls || "btn-ghost");
+      b.textContent = a.label;
+      b.addEventListener("click", a.fn);
+      row.appendChild(b);
+    });
+    act.appendChild(row);
+  } else {
+    actions.forEach((a) => {
+      const b = document.createElement("button");
+      b.className = "btn btn-block btn-sm " + (a.cls || "btn-ghost");
+      b.textContent = a.label;
+      b.addEventListener("click", a.fn);
+      act.appendChild(b);
+    });
+  }
+  const sheet = $("#sheetCard");
+  sheet.classList.toggle("center", center);
+  const overlay = $("#sheet");
+  overlay.classList.toggle("center", center);
+  overlay.hidden = false;
+  overlay.classList.add("anim");
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeSheet(); }, { once: true });
+}
+function closeSheet() { $("#sheet").hidden = true; }
+
+function openReportSheet(context) {
+  openSheet({
+    title: "Denunciar", center: true,
+    body: '<p class="tiny muted" style="margin-bottom:8px">Contexto: ' + esc(context) + "</p>" +
+      "<p>Escolha o motivo. O relato é registrado e revisado pela moderação do " + esc(CONFIG.APP_NAME) + ".</p>",
+    actions: [
+      { label: "Conteúdo impróprio ou ofensivo", cls: "btn-ghost", fn: () => reportSent("conteúdo impróprio") },
+      { label: "Manipulação / caça menor de idade", cls: "btn-ghost", fn: () => reportSent("risco a menor de idade") },
+      { label: "Spam ou fraude", cls: "btn-ghost", fn: () => reportSent("spam/fraude") },
+      { label: "Cancelar", cls: "btn-ghost", fn: closeSheet }
+    ]
+  });
+}
+function reportSent(reason) {
+  closeSheet();
+  /* >> FIRESTORE: addDoc(collection(db,'reports'), { uid, motivo, contexto, createdAt }) */
+  const chat = S.chats.find((c) => c.id === activeChatId);
+  if (chat) { chat.ended = true; save(); }
+  toast("Denúncia enviada: " + reason + ". A conversa foi encerrada por segurança.", "ok");
+  if (!$("#chatPanel").hidden) openChat(activeChatId);
+}
+
+/* ===================== 15. CENTRAL DE JOGOS ===================== */
+/* lista dos 20 minijogos do lobby (o 21º é o BananaBoom!, em destaque) */
+const GAMES = [
+  { id: "ttt",     icon: "⭕", name: "Jogo da Velha",        mode: "2 jogadores",      players: "2",   playable: true,
+    rules: "Tabuleiro 3x3. Quem fizer a linha de 3 símbolos primeiro vence. No protótipo dá para jogar contra a máquina no modo fácil." },
+  { id: "draw",    icon: "🎨", name: "Desenhe e Adivinhe",   mode: "Grupo",            players: "2 a 8",
+    rules: "Um jogador recebe uma palavra e desenha em um canvas simples; os outros tentam adivinhar no chat antes do tempo acabar." },
+  { id: "naval",   icon: "🚢", name: "Batalha Naval",        mode: "2 jogadores",      players: "2",
+    rules: "Cada um posiciona 3 navios em uma grade 5x5 e reveza os disparos. Ganha quem afundar a frota do outro primeiro." },
+  { id: "truth",   icon: "🎭", name: "Verdade ou Desafio Seguro", mode: "2 a 6 jogadores", players: "2 a 6",
+    rules: "Perguntas e desafios filtrados para a sua faixa etária — sem conteúdo adulto. Recusar é sempre permitido e vale um ponto de passagem." },
+  { id: "know",    icon: "🧠", name: "Quem Me Conhece Mais?", mode: "2 jogadores",     players: "2",
+    rules: "Um responde 5 perguntas sobre si; o outro tenta adivinhar as respostas. Cada acerto vale pontos." },
+  { id: "stop",    icon: "🔤", name: "Stop / Adedonha",      mode: "Grupo",            players: "2 a 6",
+    rules: "Sorteia-se uma letra e cada um completa nome, cidade, objeto, animal e cor. Quem terminar primeiro diz STOP." },
+  { id: "hangman", icon: "🪢", name: "Forca Cooperativa",    mode: "2 a 4 jogadores",  players: "2 a 4",
+    rules: "Todos tentam adivinhar a mesma palavra em conjunto. Cada erro desenha uma parte da forca, mas ninguém é eliminado." },
+  { id: "uno",     icon: "🃏", name: "Uno Simplificado",     mode: "2 a 4 jogadores",  players: "2 a 4",
+    rules: "Baralho reduzido com cartas de número, +2 e bloqueio. Quem ficar sem cartas primeiro vence." },
+  { id: "trivia",  icon: "🎬", name: "Trivia de Animes e Filmes", mode: "Grupo",      players: "2 a 6",
+    rules: "Perguntas de múltipla escolha sobre animes e filmes. Responder rápido dá pontos extras." },
+  { id: "ppt",     icon: "✊", name: "Pedra, Papel e Tesoura", mode: "Melhor de 5",    players: "2",  playable: true,
+    rules: "Pedra vence tesoura, tesoura vence papel, papel vence pedra. Melhor de 5 rodadas leva a partida." },
+  { id: "music",   icon: "🎧", name: "Qual é a Música?",     mode: "Grupo",            players: "2 a 6",
+    rules: "Um trecho curto ou uma dica de tema é revelado; quem acertar a música ou o artista primeiro pontua." },
+  { id: "story",   icon: "📖", name: "Complete a História",  mode: "Grupo",            players: "2 a 6",
+    rules: "Cada pessoa escreve 1 frase por rodada para continuar a história. No fim todos leem o texto maluco resultante." },
+  { id: "memory",  icon: "🧩", name: "Jogo da Memória em Dupla", mode: "2 jogadores",  players: "2",
+    rules: "Grade de cartas viradas; cada jogador desvira duas por vez. Quem formar mais pares iguais vence." },
+  { id: "impostor",icon: "🕵️", name: "Quem é o Impostor?",   mode: "Grupo (texto)",    players: "3 a 8",
+    rules: "Todos recebem a mesma palavra, menos o impostor, que recebe uma pista parecida. Por texto, o grupo debate e vota." },
+  { id: "number",  icon: "🔢", name: "Adivinhe o Número Secreto", mode: "2 jogadores", players: "2",
+    rules: "Um número de 1 a 100 é sorteado. Os jogadores revezam palpites e recebem 'maior' ou 'menor'." },
+  { id: "emojis",  icon: "🎯", name: "Duelo de Emojis",      mode: "Grupo",            players: "2 a 6",
+    rules: "Um filme ou jogo é representado só por emojis. Quem adivinhar primeiro marca ponto." },
+  { id: "mines",   icon: "💥", name: "Campo Minado em Dupla", mode: "2 jogadores",     players: "2",
+    rules: "Um tabuleiro pequeno com minas escondidas. Os dois marcam casas em conjunto e perdem juntos se explodir." },
+  { id: "domino",  icon: "🁫", name: "Dominó Simples",       mode: "2 a 4 jogadores",  players: "2 a 4",
+    rules: "Peças de 0 a 6. Cada um encaixa uma peça nas pontas da mesa; quem baixar todas as peças primeiro vence." },
+  { id: "rhyme",   icon: "🎵", name: "Batalha de Rimas",     mode: "2 jogadores",      players: "2",
+    rules: "Uma palavra é sorteada e cada jogador manda uma rima em até 20 segundos. Rima repetida ou fora do tempo perde o ponto." },
+  { id: "click",   icon: "⚡", name: "Corrida de Cliques",   mode: "2 a 4 jogadores",  players: "2 a 4",
+    rules: "Em 10 segundos, quem clicar mais vezes no botão leva a corrida. Simples, rápido e bom para dedão nervoso." }
+];
+
+function renderGamesGrid() {
+  const grid = $("#gamesGrid");
+  grid.innerHTML = GAMES.map((g) =>
+    '<button class="game-card ' + (g.playable ? "playable" : "") + '" data-game="' + g.id + '">' +
+      '<span class="gi">' + g.icon + "</span>" +
+      (g.playable ? '<span class="ok">JOGÁVEL AGORA</span>' : "") +
+      "<b>" + g.name + "</b>" +
+      '<span class="gm"><i></i>' + g.mode + " · " + g.players + "</span>" +
+    "</button>"
+  ).join("");
+  $$("[data-game]").forEach((b) => b.addEventListener("click", () => openGame(b.dataset.game)));
+}
+
+function openGame(id) {
+  if (id === "banana") return startBanana();
+  if (id === "ttt") return startTTT();
+  if (id === "ppt") return startPPT();
+  const g = GAMES.find((x) => x.id === id);
+  if (!g) return;
+  openSheet({
+    title: g.icon + " " + g.name, center: true,
+    body: "<p>" + g.rules + "</p>" +
+      "<h4>Modo</h4><p>" + g.mode + " · " + g.players + " jogadores</p>" +
+      "<h4>Faixa etária</h4><p>Salas separadas por tier (" + TIERS[myTier()].label + " no seu caso) — ninguém de outra faixa entra na sua partida.</p>" +
+      "<p class='tiny muted' style='margin-top:10px'>Este jogo está no lobby do protótipo com regras definidas. A mesa em tempo real entra na próxima etapa (Firebase Realtime/Firestore + WebRTC).</p>",
+    actions: [{ label: "Voltar ao lobby", cls: "btn-primary", fn: closeSheet }]
+  });
+}
+
+/* ---------- tela de jogo: helpers ---------- */
+function openGameScreen(title, sub) {
+  $("#gameTitle").textContent = title;
+  $("#gameSub").textContent = sub;
+  $("#gameScreen").hidden = false;
+  $("#gameBody").innerHTML = "";
+}
+function closeGameScreen() {
+  if (bb.timer) { clearInterval(bb.timer); bb.timer = null; }
+  $("#gameScreen").hidden = true;
+}
+
+/* =====================================================================
+   16. BANANABOOM! — jogo destaque (3 macacos, cooperativo)
+   Macaco Mudo  : vê o manual (cor correta) e só manda gestos
+   Macaco Surdo : traduz o gesto em texto para o Cego
+   Macaco Cego  : não vê cores, corta um dos 3 fios neutros
+   ===================================================================== */
+const BB_COLORS = [
+  { key: "red",    name: "VERMELHO", short: "Vermelho" },
+  { key: "yellow", name: "AMARELO",  short: "Amarelo" },
+  { key: "blue",   name: "AZUL",     short: "Azul" }
+];
+/* mapa gesto -> cor (aparece no manual do Mudo) */
+const BB_GESTURES = [
+  { id: "one",   emoji: "☝️", label: "1 dedo",  color: "red" },
+  { id: "two",   emoji: "✌️", label: "2 dedos", color: "yellow" },
+  { id: "three", emoji: "🤟", label: "3 dedos", color: "blue" },
+  { id: "panic", emoji: "🤙", label: "pânico",  color: null }
+];
+
+const bb = {
+  phase: "idle",        // idle | running | won | boom
+  role: "mudo",         // mudo | surdo | cego
+  wires: [],            // [{ pos:1, color:'red', cut:false }]
+  correct: "red",
+  timeLeft: 0,
+  timer: null,
+  signals: [],          // gestos enviados pelo Mudo
+  instructions: [],     // textos enviados pelo Surdo
+  log: [],              // histórico do Macaco Cego
+  revealed: false
+};
+
+function shuffle(a) { const arr = a.slice(); for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+function startBanana() {
+  openGameScreen("🍌 BananaBoom!", "3 macacos · desarme a bomba");
+  bb.phase = "idle";
+  bb.role = bb.role || "mudo";
+  renderBanana();
+}
+
+function bbNewRound() {
+  /* sorteia a cor correta e a ordem dos 3 fios */
+  const shuffled = shuffle(BB_COLORS);
+  bb.wires = shuffled.map((c, i) => ({ pos: i + 1, color: c.key, cut: false }));
+  bb.correct = shuffled[Math.floor(Math.random() * 3)].key;
+  bb.signals = []; bb.instructions = []; bb.log = [];
+  bb.revealed = false;
+  bb.timeLeft = CONFIG.BANANA_SECONDS;
+  bb.phase = "running";
+  if (bb.timer) clearInterval(bb.timer);
+  bb.timer = setInterval(bbTick, 200);
+  renderBanana();
+}
+
+function bbTick() {
+  bb.timeLeft = Math.max(0, bb.timeLeft - 0.2);
+  const t = $("#bbTimer");
+  if (t) {
+    t.textContent = Math.ceil(bb.timeLeft) + "s";
+    t.classList.toggle("warn", bb.timeLeft <= 15);
+    const bar = $("#bbBarFill");
+    if (bar) bar.style.width = (bb.timeLeft / CONFIG.BANANA_SECONDS) * 100 + "%";
+    const wrap = $("#bbBarWrap");
+    if (wrap) wrap.classList.toggle("warn", bb.timeLeft <= 15);
+  }
+  if (bb.timeLeft <= 0) bbExplode("timeout");
+}
+
+function colorName(key) { const c = BB_COLORS.find((x) => x.key === key); return c ? c.short : "?"; }
+
+function bbExplode(reason) {
+  if (bb.phase !== "running") return;
+  bb.phase = "boom";
+  clearInterval(bb.timer); bb.timer = null;
+  bb.revealed = true;
+  renderBanana();
+  $("#gameBody").classList.add("shake");
+  setTimeout(() => $("#gameBody").classList.remove("shake"), 600);
+  bbBananas();
+}
+function bbWin() {
+  bb.phase = "won";
+  clearInterval(bb.timer); bb.timer = null;
+  bb.revealed = true;
+  renderBanana();
+  confetti(40);
+}
+
+/* chuva de bananas na explosão */
+function bbBananas() {
+  const host = $("#gameBody");
+  const layer = document.createElement("div");
+  layer.className = "bananas";
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    s.textContent = Math.random() > 0.22 ? "🍌" : "💥";
+    s.style.left = Math.random() * 92 + "%";
+    s.style.animationDelay = (Math.random() * 0.7) + "s";
+    s.style.animationDuration = (1.1 + Math.random() * 0.7) + "s";
+    layer.appendChild(s);
+  }
+  host.appendChild(layer);
+  setTimeout(() => layer.remove(), 2600);
+}
+
+/* --- ações do jogo --- */
+function bbSendGesture(g) {
+  if (bb.phase !== "running") return;
+  bb.signals.unshift({ gesture: g.id, emoji: g.emoji, label: g.label, at: nowISO() });
+  bb.log.unshift("<b>Mudo</b> fez o gesto " + g.emoji + " (" + g.label + ")");
+  toast("Gesto enviado ao Macaco Surdo.", "ok");
+  renderBanana();
+}
+
+function bbSendInstruction(txt) {
+  if (bb.phase !== "running") return;
+  const t = txt.trim();
+  if (!t) return;
+  const f = filterProfanity(t);
+  bb.instructions.unshift({ text: f.clean, at: nowISO() });
+  bb.log.unshift("<b>Surdo</b> disse: “" + esc(f.clean) + "”");
+  renderBanana();
+}
+
+function bbCut(wirePos) {
+  if (bb.phase !== "running") return;
+  const w = bb.wires.find((x) => x.pos === wirePos);
+  if (!w || w.cut) return;
+  w.cut = true;
+  const guess = w.color;
+  if (guess === bb.correct) {
+    bb.log.unshift("<b>Cego</b> cortou o Fio " + wirePos + " — ✅ ERA O FIO CERTO!");
+    bbWin();
+  } else {
+    bb.log.unshift("<b>Cego</b> cortou o Fio " + wirePos + " — 💥 era o fio " + colorName(guess).toUpperCase() + ", o certo era " + colorName(bb.correct).toUpperCase());
+    bbExplode("wrong");
+  }
+}
+
+/* --- render do BananaBoom --- */
+function renderBanana() {
+  const body = $("#gameBody");
+  const running = bb.phase === "running" || bb.phase === "idle";
+  const lastSignal = bb.signals[0];
+
+  let html = '<div class="bb-wrap">';
+
+  /* topo: abas de papel + cronômetro */
+  html += '<div class="bb-top">' +
+    '<span class="chip" style="font-size:10px">3 MACACOS · COOP</span>' +
+    '<span class="bb-timer" id="bbTimer">' + Math.ceil(bb.timeLeft) + "s</span></div>";
+
+  html += '<div class="bb-bar" id="bbBarWrap"><i id="bbBarFill" style="width:' +
+    (bb.phase === "running" ? (bb.timeLeft / CONFIG.BANANA_SECONDS) * 100 : 0) + '%"></i></div>';
+
+  html += '<div class="bb-role-tabs">' +
+    [["mudo", "🙊", "Mudo"], ["surdo", "🙉", "Surdo"], ["cego", "🙈", "Cego"]].map(([id, em, label]) =>
+      '<button class="bb-role ' + (bb.role === id ? "active" : "") + '" data-role="' + id + '"><b>' + em + "</b>" + label + "</button>"
+    ).join("") + "</div>";
+
+  if (bb.phase === "idle") {
+    html += '<div class="card bb-panel" style="text-align:center">' +
+      '<h4>Como funciona</h4>' +
+      '<p class="hint">Os três macacos só conseguem desarmar a bomba juntos:</p>' +
+      '<div style="text-align:left;font-size:12.5px;color:#CBD5E1;line-height:1.75">' +
+      '🙊 <b>Mudo</b> vê o manual e só manda <b>gestos</b>.<br>' +
+      '🙉 <b>Surdo</b> traduz o gesto em <b>texto</b>.<br>' +
+      '🙈 <b>Cego</b> ouve a dica e corta um dos <b>3 fios</b> antes do tempo acabar.</div>' +
+      '<button class="btn btn-primary btn-block" id="bbStart" style="margin-top:14px">Começar partida</button>' +
+      '<p class="tiny muted" style="margin-top:8px">No protótipo você alterna entre os três papéis pelas abas acima.</p>' +
+    "</div>";
+    body.innerHTML = html;
+    $$("[data-role]", body).forEach((b) => b.addEventListener("click", () => { bb.role = b.dataset.role; renderBanana(); }));
+    $("#bbStart", body).addEventListener("click", bbNewRound);
+    return;
+  }
+
+  /* ---------- painel do MACACO MUDO ---------- */
+  if (bb.role === "mudo") {
+    html += '<div class="card bb-panel">' +
+      "<h4>🙊 Macaco Mudo — manual secreto</h4>" +
+      '<p class="hint">Você não fala nem escreve: só gestos.</p>' +
+      '<div class="bb-manual">' +
+        "<small>Ordem da partida</small>" +
+        "<strong>Corte o fio " + colorName(bb.correct).toUpperCase() + "</strong>" +
+        "<span class='tiny muted'>Use o gesto correspondente abaixo</span>" +
+      "</div>" +
+      '<div class="bb-legend"><b>Código de gestos:</b><br>☝️ 1 dedo = Vermelho · ✌️ 2 dedos = Amarelo · 🤟 3 dedos = Azul · 🤙 pânico</div>' +
+      '<div class="bb-gestures">' +
+        BB_GESTURES.map((g) =>
+          '<button class="bb-gesture ' + (lastSignal && lastSignal.gesture === g.id ? "sent" : "") + '" data-gesture="' + g.id + '" ' + (bb.phase !== "running" ? "disabled" : "") + ">" +
+          g.emoji + "<span>" + g.label + "</span></button>"
+        ).join("") +
+      "</div>" +
+      '<p class="tiny muted" style="margin-top:10px">Você não pode escrever: use os botões.</p>' +
+    "</div>";
+  }
+
+  /* ---------- painel do MACACO SURDO ---------- */
+  if (bb.role === "surdo") {
+    html += '<div class="card bb-panel">' +
+      "<h4>🙉 Macaco Surdo — tradutor</h4>" +
+      '<p class="hint">Leia o gesto do Mudo e digite a instrução para o Cego.</p>';
+    if (lastSignal) {
+      html += '<div class="bb-signal"><span class="emoji">' + lastSignal.emoji + "</span>" +
+        "<div><b>" + lastSignal.label + "</b><span>gesto mais recente" +
+        (lastSignal.gesture === "panic" ? " — pânico! avise o Cego" : "") + "</span></div></div>";
+    } else {
+      html += '<div class="bb-signal" style="opacity:.6"><span class="emoji">👂</span><div><b>Nenhum gesto ainda</b><span>espere o Macaco Mudo</span></div></div>';
+    }
+    html += '<div class="field"><label class="label" for="bbInstr">Sua mensagem para o Cego</label>' +
+      '<input class="input" id="bbInstr" maxlength="60" placeholder="ex: corte o fio amarelo"></div>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+      BB_COLORS.map((c) => '<button class="btn btn-sm btn-ghost" data-quick="' + c.short.toLowerCase() + '" style="flex:1;min-width:88px">fio ' + c.short.toLowerCase() + "</button>").join("") +
+      "</div>" +
+      '<button class="btn btn-primary btn-block btn-sm" id="bbSendInstr"' + (bb.phase !== "running" ? " disabled" : "") + ">Enviar instrução</button>" +
+    "</div>";
+    if (bb.signals.length > 1) {
+      html += '<div class="card bb-panel"><h4>Gestos anteriores</h4><div class="bb-log">' +
+        bb.signals.slice(1, 6).map((s) => '<p>' + s.emoji + " " + s.label + "</p>").join("") + "</div></div>";
+    }
+  }
+
+  /* ---------- painel do MACACO CEGO ---------- */
+  if (bb.role === "cego") {
+    html += '<div class="card bb-panel">' +
+      "<h4>🙈 Macaco Cego — desarmador</h4>" +
+      '<p class="hint">Você não vê cores: só bordas neutras. Confie no Surdo.</p>';
+    html += '<div class="bb-signal" style="' + (bb.instructions[0] ? "" : "opacity:.6") + '">' +
+      '<span class="emoji">💬</span><div><b>' + (bb.instructions[0] ? esc(bb.instructions[0].text) : "Silêncio no rádio") + "</b>" +
+      "<span>" + (bb.instructions[0] ? "última instrução do Surdo" : "aguardando o tradutor") + "</span></div></div>";
+
+    /* bomba com 3 fios neutros */
+    html += '<div class="bomb"><div class="bomb-fuse"><i></i></div><div class="bomb-core">' +
+      bb.wires.map((w) =>
+        '<div class="wire ' + (bb.revealed ? "revealed " : "") + (w.cut ? "cut" : "") + '" data-color="' + w.color + '">' +
+          '<button class="cable" data-cut="' + w.pos + '" aria-label="Cortar fio ' + w.pos + '" style="background:none;border:0;padding:0;width:100%;height:100%;position:relative"></button>' +
+          '<div class="cutline"></div>' +
+          '<span class="tagw">FIO ' + w.pos + "</span>" +
+        "</div>"
+      ).join("") +
+    "</div></div>";
+    html += '<p class="tiny muted" style="margin-top:8px;text-align:center">Toque em um fio para cortar — só uma chance.</p>';
+    html += "</div>";
+  }
+
+  /* histórico + resultado */
+  html += '<div class="card bb-panel" style="position:relative">' +
+    "<h4>Rádio dos macacos</h4>" +
+    '<div class="bb-log">' + (bb.log.length ? bb.log.slice(0, 8).map((l) => "<p>" + l + "</p>").join("")
+      : '<p class="muted">Sem mensagens ainda…</p>') + "</div>";
+
+  if (bb.phase === "boom") {
+    html += '<div class="bb-over boom">' +
+      "<h3>💥 BOOM!</h3>" +
+      "<p>" + (bb.signals.length === 0 && bb.instructions.length === 0
+        ? "Ninguém combinou nada e a bomba explodiu."
+        : "O fio era " + colorName(bb.correct).toUpperCase() + " — os macacos erraram o alvo.") + "</p>" +
+      '<button class="btn btn-primary btn-sm" id="bbRetry" style="margin-top:8px">Jogar de novo</button>' +
+    "</div>";
+  }
+  if (bb.phase === "won") {
+    html += '<div class="bb-over win">' +
+      "<h3>🍌 DESARMADA!</h3>" +
+      "<p>O fio era " + colorName(bb.correct).toUpperCase() + ". Mudo, Surdo e Cego se entenderam a tempo.</p>" +
+      '<button class="btn btn-primary btn-sm" id="bbRetry" style="margin-top:8px">Nova partida</button>' +
+    "</div>";
+  }
+  html += "</div></div>";
+
+  body.innerHTML = html;
+
+  /* listeners do BananaBoom */
+  $$("[data-role]", body).forEach((b) => b.addEventListener("click", () => { bb.role = b.dataset.role; renderBanana(); }));
+  const startBtn = $("#bbStart", body); if (startBtn) startBtn.addEventListener("click", bbNewRound);
+  const retry = $("#bbRetry", body); if (retry) retry.addEventListener("click", bbNewRound);
+
+  $$("[data-gesture]", body).forEach((b) => b.addEventListener("click", () => {
+    bbSendGesture(BB_GESTURES.find((g) => g.id === b.dataset.gesture));
+  }));
+  const instr = $("#bbInstr", body);
+  if (instr) {
+    instr.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); bbSendInstruction(instr.value); instr.value = ""; } });
+  }
+  const sendBtn = $("#bbSendInstr", body);
+  if (sendBtn) sendBtn.addEventListener("click", () => {
+    const el = $("#bbInstr", body);
+    if (!el.value.trim()) return toast("Escreva a instrução para o Cego.", "warn");
+    bbSendInstruction(el.value); el.value = "";
+  });
+  $$("[data-quick]", body).forEach((b) => b.addEventListener("click", () => {
+    bbSendInstruction("Corte o fio " + b.dataset.quick + "!");
+  }));
+  $$("[data-cut]", body).forEach((b) => b.addEventListener("click", () => bbCut(parseInt(b.dataset.cut, 10))));
+
+  /* re-render suave do timer quando o painel é recriado */
+  if (bb.phase === "running") {
+    const t = $("#bbTimer", body);
+    if (t) { t.textContent = Math.ceil(bb.timeLeft) + "s"; t.classList.toggle("warn", bb.timeLeft <= 15); }
+  }
+}
+
+/* =====================================================================
+   17. JOGO DA VELHA (jogável)
+   ===================================================================== */
+const ttt = { board: Array(9).fill(""), turn: "X", over: false, mode: "cpu", score: { X: 0, O: 0, d: 0 } };
+const TTT_WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function startTTT() {
+  openGameScreen("⭕ Jogo da Velha", "2 jogadores · X começa");
+  $("#gameTitle").textContent = "⭕ Jogo da Velha";
+  $("#gameSub").textContent = "2 jogadores · X começa";
+  ttt.board = Array(9).fill(""); ttt.turn = "X"; ttt.over = false;
+  renderTTT();
+}
+
+function tttWinner() {
+  for (const [a, b, c] of TTT_WINS) if (ttt.board[a] && ttt.board[a] === ttt.board[b] && ttt.board[a] === ttt.board[c]) return { p: ttt.board[a], line: [a, b, c] };
+  if (ttt.board.every((v) => v)) return { p: "d", line: [] };
+  return null;
+}
+
+function renderTTT() {
+  const body = $("#gameBody");
+  const win = tttWinner();
+  const winLine = win && win.line ? win.line : [];
+
+  body.innerHTML =
+    '<div class="card">' +
+      '<div class="seg" style="margin-bottom:12px">' +
+        '<button class="' + (ttt.mode === "cpu" ? "on" : "") + '" data-ttt-mode="cpu">vs Máquina</button>' +
+        '<button class="' + (ttt.mode === "pvp" ? "on" : "") + '" data-ttt-mode="pvp" >2 jogadores</button>' +
+      "</div>" +
+      '<div class="scoreline"><span>X <b>' + ttt.score.X + "</b></span><span style='color:#475569'>·</span>" +
+      "<span>Empates <b>" + ttt.score.d + "</b></span><span style='color:#475569'>·</span><span>O <b>" + ttt.score.O + "</b></span></div>" +
+      '<div class="ttt">' +
+        ttt.board.map((v, i) =>
+          '<button data-ttt="' + i + '" class="' + (v === "X" ? "x" : v === "O" ? "o" : "") + (winLine.includes(i) ? " win" : "") + '">' + v + "</button>"
+        ).join("") +
+      "</div>" +
+      '<p style="text-align:center;font-size:13px;font-weight:700;color:' +
+        (win ? (win.p === "d" ? "#FFD166" : "#5EEAD4") : "#7DD3FC") + '">' +
+        (win ? (win.p === "d" ? "🤝 Deu velha!" : "🏆 " + win.p + " venceu!") : "Vez do " + ttt.turn + (ttt.mode === "cpu" && ttt.turn === "O" ? " (máquina)" : "")) +
+      "</p>" +
+      '<button class="btn btn-primary btn-block" id="tttReset" style="margin-top:12px">Nova partida</button>' +
+    "</div>";
+
+  $$("[data-ttt-mode]", body).forEach((b) => b.addEventListener("click", () => {
+    ttt.mode = b.dataset.tttMode; ttt.board = Array(9).fill(""); ttt.turn = "X"; ttt.over = false; renderTTT();
+  }));
+  $$("[data-ttt]", body).forEach((b) => b.addEventListener("click", () => tttPlay(parseInt(b.dataset.ttt, 10))));
+  $("#tttReset", body).addEventListener("click", () => {
+    ttt.board = Array(9).fill(""); ttt.turn = "X"; ttt.over = false; renderTTT();
+  });
+}
+
+function tttPlay(i) {
+  if (ttt.over || ttt.board[i]) return;
+  ttt.board[i] = ttt.turn;
+  const w = tttWinner();
+  if (w) return tttEnd(w);
+  ttt.turn = ttt.turn === "X" ? "O" : "X";
+  renderTTT();
+  if (ttt.mode === "cpu" && ttt.turn === "O") setTimeout(tttCpu, 420);
+}
+
+function tttCpu() {
+  if (ttt.over) return;
+  const empties = ttt.board.map((v, i) => (v ? null : i)).filter((v) => v !== null);
+  if (!empties.length) return;
+  /* 1º tenta ganhar, 2º tenta bloquear, 3º centro/canto aleatório */
+  const tryLine = (mark) => {
+    for (const [a, b, c] of TTT_WINS) {
+      const vals = [ttt.board[a], ttt.board[b], ttt.board[c]];
+      const spots = [a, b, c];
+      const count = vals.filter((v) => v === mark).length;
+      const emptyIdx = vals.indexOf("");
+      if (count === 2 && emptyIdx !== -1) return spots[emptyIdx];
+    }
+    return null;
+  };
+  let move = tryLine("O");
+  if (move === null) move = tryLine("X");
+  if (move === null) move = ttt.board[4] === "" ? 4 : empties[Math.floor(Math.random() * empties.length)];
+  ttt.board[move] = "O";
+  const w = tttWinner();
+  if (w) return tttEnd(w);
+  ttt.turn = "X";
+  renderTTT();
+}
+
+function tttEnd(w) {
+  ttt.over = true;
+  if (w.p === "d") ttt.score.d++; else ttt.score[w.p]++;
+  renderTTT();
+  if (w.p !== "d") confetti(22);
+}
+
+/* =====================================================================
+   18. PEDRA, PAPEL E TESOURA — melhor de 5 (jogável)
+   ===================================================================== */
+const ppt = { me: 0, foe: 0, round: 0, history: [] };
+const PPT_OPTS = [["pedra", "🪨", "Pedra"], ["papel", "📄", "Papel"], ["tesoura", "✂️", "Tesoura"]];
+
+function startPPT() {
+  openGameScreen("✊ Pedra, Papel e Tesoura", "Melhor de 5 · contra a máquina");
+  ppt.me = 0; ppt.foe = 0; ppt.round = 0; ppt.history = [];
+  renderPPT(null);
+}
+
+function pptResult(a, b) {
+  if (a === b) return "d";
+  if ((a === "pedra" && b === "tesoura") || (a === "papel" && b === "pedra") || (a === "tesoura" && b === "papel")) return "me";
+  return "foe";
+}
+
+function renderPPT(last) {
+  const body = $("#gameBody");
+  const over = ppt.me === 3 || ppt.foe === 3;
+  const nameOf = (k) => { const o = PPT_OPTS.find((x) => x[0] === k); return o ? o[1] + " " + o[2] : ""; };
+
+  body.innerHTML =
+    '<div class="card">' +
+      '<div class="scoreline"><span>Você <b>' + ppt.me + "</b></span><span style='color:#475569'>×</span><span>Máquina <b>" + ppt.foe + "</b></span></div>" +
+      (last
+        ? '<p style="text-align:center;margin-top:10px;font-size:14px;font-weight:800;color:' +
+            (last.r === "me" ? "#5EEAD4" : last.r === "foe" ? "#FCA5A5" : "#FFD166") + '">' +
+            nameOf(last.me) + "  vs  " + nameOf(last.foe) + " — " +
+            (last.r === "me" ? "você ganhou a rodada!" : last.r === "foe" ? "a máquina levou." : "empate!") + "</p>"
+        : '<p class="tiny muted" style="text-align:center;margin-top:10px">Escolha sua jogada. Primeiro a 3 vitórias leva.</p>') +
+      (over
+        ? '<p style="text-align:center;margin-top:12px;font-size:17px;font-weight:900;color:' + (ppt.me === 3 ? "#5EEAD4" : "#FCA5A5") + '">' +
+          (ppt.me === 3 ? "🏆 Você venceu a partida!" : "🤖 A máquina venceu…") + "</p>" +
+          '<button class="btn btn-primary btn-block" id="pptReset" style="margin-top:12px">Jogar de novo</button>'
+        : '<div class="ppt-opts">' +
+            PPT_OPTS.map(([k, em, label]) => '<button data-ppt="' + k + '" aria-label="' + label + '">' + em + "</button>").join("") +
+          "</div>" +
+          '<p class="tiny muted" style="text-align:center">Rodada ' + (ppt.round + 1) + " de até 5</p>") +
+    "</div>";
+
+  $$("[data-ppt]", body).forEach((b) => b.addEventListener("click", () => pptPlay(b.dataset.ppt)));
+  const r = $("#pptReset", body); if (r) r.addEventListener("click", () => { ppt.me = 0; ppt.foe = 0; ppt.round = 0; renderPPT(null); });
+}
+
+function pptPlay(choice) {
+  if (ppt.me === 3 || ppt.foe === 3) return;
+  const foe = PPT_OPTS[Math.floor(Math.random() * 3)][0];
+  const r = pptResult(choice, foe);
+  if (r === "me") ppt.me++; else if (r === "foe") ppt.foe++;
+  ppt.round++;
+  renderPPT({ me: choice, foe, r });
+  if (ppt.me === 3) confetti(34);
+}
+
+/* ===================== 19. ABA PERFIL ===================== */
+function renderProfile() {
+  const p = P();
+  const t = myTier();
+  const myLetters = S.letters.filter((l) => l.mine).length;
+  const approved = p.parentalStatus === "approved";
+  const statusHTML = (() => {
+    if (t === "adult") return '<span class="chip adult">🪪 ' + (p.ageVerified ? "18+ VERIFICADO" : "VERIFICAÇÃO PENDENTE") + "</span>";
+    if (approved) return '<span class="chip kids">✅ APROVAÇÃO PARENTAL OK</span>';
+    return '<span class="chip" style="color:#FDE68A;background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.4)">⏳ AGUARDANDO APROVAÇÃO PARENTAL</span>';
+  })();
+
+  $("#profileCard").innerHTML =
+    '<div class="card">' +
+      '<div class="profile-head">' +
+        '<div class="avatar lg purple">' + esc((p.nick || "?").slice(0, 1).toUpperCase()) + '<span class="online"></span></div>' +
+        "<div><b>" + esc(p.nick || "Sem nome") + "</b><span>" + (p.age || "—") + " anos · " + TIERS[t].desc + "</span></div>" +
+      "</div>" +
+      '<p style="font-size:13.5px;color:#CBD5E1">' + esc(p.bio || "") + "</p>" +
+      '<div class="tag-row">' + (p.hobbies && p.hobbies.length
+        ? p.hobbies.map((h) => '<span class="tag">' + esc(h) + "</span>").join("")
+        : '<span class="tiny muted">Sem hobbies cadastrados</span>') + "</div>" +
+      '<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:12px">' + statusHTML +
+        '<span class="chip ' + t + '">' + TIERS[t].label + "</span></div>" +
+      '<div class="stat-grid">' +
+        '<div class="stat"><b>' + myLetters + "</b><span>Cartas</span></div>" +
+        '<div class="stat"><b>' + S.chats.length + "</b><span>Chats</span></div>" +
+        '<div class="stat"><b>' + (S.testMode ? "TESTE" : (p.ageVerified ? "OK" : "—")) + "</b><span>Verificação</span></div>" +
+      "</div>" +
+    "</div>" +
+
+    /* aprovação parental (quando pendente) */
+    (parentalPending()
+      ? '<div class="card" style="border-color:rgba(255,209,102,.45)">' +
+        '<b style="font-size:14px;color:#FDE68A">⏳ Aguardando aprovação parental</b>' +
+        '<p class="tiny muted" style="margin:6px 0 10px">Pedido enviado para <b>' + esc(p.parentalEmail || "responsável") + "</b>. Enquanto não aprovar, cartas, chats e chamadas ficam bloqueados.</p>" +
+        '<button class="btn btn-sm btn-primary btn-block" data-approve-parental="1">Simular aprovação do responsável</button>' +
+        "</div>"
+      : "") +
+
+    /* modo de teste (troca de tier no protótipo) */
+    '<div class="card">' +
+      "<h4 style='font-size:14px;font-weight:800'>Modo de teste</h4>" +
+      '<p class="tiny muted" style="margin:4px 0 0">Troque o tier artificialmente para ver as visões kids / teen / adult sem refazer o cadastro.</p>' +
+      '<label class="list-item" style="border:0;padding:12px 0 6px"><span class="li-t"><b>Ativar modo de teste</b></span>' +
+        '<span class="switch ' + (S.testMode ? "on" : "") + '" id="swTest" role="switch" aria-checked="' + S.testMode + '"><i></i></span></label>' +
+      '<div class="seg" id="segTier" style="' + (S.testMode ? "" : "opacity:.45;pointer-events:none") + '">' +
+        ["kids", "teen", "adult"].map((k) => '<button class="' + (t === k ? "on" : "") + '" data-tier="' + k + '">' + TIERS[k].short + "</button>").join("") +
+      "</div>" +
+      '<p class="tiny muted" style="margin-top:10px">Ao escolher <b>ADULT</b>, a câmera é liberada e a verificação é marcada como confirmada (simulação de token).</p>' +
+    "</div>" +
+
+    /* privacidade / LGPD */
+    '<div class="card">' +
+      "<h4 style='font-size:14px;font-weight:800;margin-bottom:2px'>Privacidade e LGPD</h4>" +
+      '<button class="list-item" id="pTerms"><span class="li-t">📄 Termos de Uso</span><span class="chev">›</span></button>' +
+      '<button class="list-item" id="pPrivacy"><span class="li-t">🔒 Política de Privacidade</span><span class="chev">›</span></button>' +
+      '<button class="list-item" id="pData"><span class="li-t">📦 Meus dados neste aparelho</span><span class="chev">›</span></button>' +
+      '<button class="list-item" id="pReset"><span class="li-t">🧹 Apagar tudo e recomeçar</span><span class="chev">›</span></button>' +
+    "</div>" +
+
+    '<p class="tiny muted" style="text-align:center;margin:14px 0 4px">' + CONFIG.APP_NAME +
+      " · protótipo local · nenhum documento é armazenado</p>";
+
+  /* listeners */
+  const sw = $("#swTest");
+  if (sw) sw.addEventListener("click", () => {
+    S.testMode = !S.testMode;
+    if (S.testMode && !P().testTier) P().testTier = P().tier;
+    save(); renderHeader(); renderProfile(); applyLockState();
+    toast("Modo de teste " + (S.testMode ? "ativado." : "desativado."), "ok");
+  });
+  $$("#segTier [data-tier]").forEach((b) => b.addEventListener("click", () => {
+    if (!S.testMode) return;
+    P().testTier = b.dataset.tier;
+    if (b.dataset.tier === "adult") P().ageVerified = true;
+    save(); renderHeader(); renderProfile(); applyLockState();
+    toast("Visão trocada para " + TIERS[b.dataset.tier].label + ".", "ok");
+  }));
+  $("#pTerms").addEventListener("click", showTerms);
+  $("#pPrivacy").addEventListener("click", showPrivacy);
+  $("#pData").addEventListener("click", showDataSheet);
+  $("#pReset").addEventListener("click", () => openSheet({
+    title: "Apagar tudo", center: true,
+    body: "<p>Isso apaga seu perfil, cartas e conversas deste aparelho. Não tem volta.</p>",
+    actions: [
+      { label: "Cancelar", cls: "btn-ghost", fn: closeSheet },
+      { label: "Apagar e recomeçar", cls: "btn-danger", fn: () => {
+        localStorage.removeItem(CONFIG.STORAGE_KEY);
+        location.reload();
+      } }
+    ]
+  }));
+  applyLockState();
+}
+
+/* ===================== 20. TEXTOS LEGAIS ===================== */
+function showTerms() {
+  openSheet({
+    title: "Termos de Uso", center: true,
+    body:
+      "<h4>1. O que é o " + esc(CONFIG.APP_NAME) + "</h4><p>Aplicativo de amizade por cartas e minijogos, com salas separadas por faixa etária.</p>" +
+      "<h4>2. Idade mínima</h4><p>Você precisa ter 7 anos ou mais para usar. Menores de 18 precisam de um responsável que aprove o cadastro por e-mail antes de liberar cartas, chats e chamadas.</p>" +
+      "<h4>3. Conduta</h4><p>Proibido conteúdo sexual, ameaças, divulgação de dados de terceiros, discriminação ou assédio. Todo chat tem botões de <b>Bloquear</b> e <b>Denunciar</b>.</p>" +
+      "<h4>4. Calls</h4><p>Chamada de voz é liberada dentro do mesmo tier. Chamada de vídeo é exclusiva para contas maiores de idade com verificação aprovada.</p>" +
+      "<h4>5. Encerramento</h4><p>Contas que violarem estas regras podem ser bloqueadas, e denúncias podem ser encaminhadas aos órgãos competentes.</p>",
+    actions: [{ label: "Fechar", cls: "btn-primary", fn: closeSheet }]
+  });
+}
+
+function showPrivacy() {
+  openSheet({
+    title: "Política de Privacidade (LGPD)", center: true,
+    body:
+      "<h4>Dados que coletamos</h4><p>Apelido, idade, faixa etária, hobbies, bio e as mensagens trocadas. Só isso.</p>" +
+      "<h4>Dados que NÃO coletamos</h4><p><b>Nenhuma foto ou documento de identificação.</b> A verificação de idade usa um provedor externo (Yoti/Didit) que devolve apenas um token booleano <code>ageVerified</code> e descarta a imagem na hora.</p>" +
+      "<h4>Base legal (LGPD art. 7º e 14)</h4><p>Execução de contrato, legítimo interesse na segurança do ambiente e consentimento do responsável para menores de 18 anos.</p>" +
+      "<h4>Seus direitos</h4><p>Você pode ver, corrigir, exportar ou apagar seus dados em <b>Perfil → Meus dados</b>. Neste protótipo os dados ficam apenas no seu aparelho (localStorage).</p>" +
+      "<h4>Retenção</h4><p>Mensagens encerradas por denúncia ficam guardadas apenas o necessário para a moderação.</p>",
+    actions: [{ label: "Fechar", cls: "btn-primary", fn: closeSheet }]
+  });
+}
+
+function showDataSheet() {
+  const p = P() || {};
+  openSheet({
+    title: "Meus dados neste aparelho", center: true,
+    body:
+      "<p>Estes são os dados guardados no localStorage deste dispositivo:</p>" +
+      "<div class='token'>" + esc(JSON.stringify({
+        nick: p.nick, idade: p.age, tier: p.tier, ageVerified: p.ageVerified,
+        responsavel: p.parentalEmail || null, aprovacaoParental: p.parentalStatus,
+        hobbies: p.hobbies, cartas: S.letters.filter((l) => l.mine).length, chats: S.chats.length,
+        documentosArmazenados: 0
+      }, null, 2)) + "</div>" +
+      "<p class='tiny muted' style='margin-top:10px'>Nenhum documento, foto de RG ou imagem de câmera está guardado.</p>",
+    actions: [{ label: "Fechar", cls: "btn-primary", fn: closeSheet }]
+  });
+}
+
+/* ===================== 21. HEADER / ALERTAS ===================== */
+function initHeader() {
+  $("#btnAlerts").addEventListener("click", () => {
+    const unread = S.chats.reduce((n, c) => n + (c.unread || 0), 0);
+    openSheet({
+      title: "Central de segurança", center: true,
+      body: "<p>" + (unread ? "<b>" + unread + "</b> mensagem(ns) nova(s) em conversas abertas." : "Nenhuma novidade. Tudo tranquilo no seu oceano.") + "</p>" +
+        "<h4>Denúncia rápida</h4><p>Viu algo errado? Denuncie com um toque — a conversa é encerrada na hora e o caso vai para a moderação.</p>" +
+        "<h4>Sua proteção atual</h4><p>Faixa: <b>" + TIERS[myTier()].label + "</b> · Câmera: <b>" + (canVideoCall() ? "liberada" : "bloqueada") + "</b></p>",
+      actions: [
+        { label: "⚑ Fazer uma denúncia rápida", cls: "btn-danger", fn: () => { closeSheet(); setTimeout(() => openReportSheet("denúncia rápida"), 180); } },
+        { label: "Fechar", cls: "btn-ghost", fn: closeSheet }
+      ]
+    });
+  });
+}
+
+/* ===================== 22. COOKIES ===================== */
+function initCookies() {
+  if (S.profile && !S.cookiesOk) $("#cookieBanner").hidden = false;
+  $("#btnCookieOk").addEventListener("click", () => {
+    S.cookiesOk = true; save(); $("#cookieBanner").hidden = true;
+    toast("Cookies essenciais aceitos.", "ok");
+  });
+  $("#btnCookiePolicy").addEventListener("click", showPrivacy);
+}
+
+/* ===================== 23. BOOT ===================== */
+function bootApp() {
+  $("#onboard").hidden = true;
+  $("#app").hidden = false;
+  $("#brandName").textContent = CONFIG.APP_NAME;
+  document.title = CONFIG.APP_NAME;
+
+  const p = P();
+  /* valores iniciais do formulário de carta */
+  $("#wAge").value = p.age || "";
+  $("#wHobbies").value = (p.hobbies || []).join(", ");
+  $("#writeTierName").textContent = TIERS[myTier()].short;
+
+  renderHeader();
+  applyLockState();
+  renderGamesGrid();
+  setTab(activeTab);
+  $("#cookieBanner").hidden = S.cookiesOk;
+
+  /* >> FIRESTORE: aqui entraria onAuthStateChanged + onSnapshot para ouvir
+     letters (where tier == myTier), chats (where users contains uid) e reports. */
+}
+
+function init() {
+  load();
+  initOnboarding();
+  initHeader();
+  initWrite();
+  initSea();
+  initChat();
+  initCookies();
+  $$("#hotbar .tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  $("#sheetClose").addEventListener("click", closeSheet);
+  $("#gameBack").addEventListener("click", closeGameScreen);
+  $("#btnBanana").addEventListener("click", startBanana);
+
+  /* modo "continuar" se já existe perfil */
+  if (S.profile && S.profile.nick) {
+    bootApp();
+  } else {
+    obGo(1);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closeSheet(); if (!$("#chatPanel").hidden) closeChat(); }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
